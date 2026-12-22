@@ -1,7 +1,6 @@
 // Study friends who read alongside the learner. Decorative only.
 import { DRIFT, LEFT_BOTTOM, LEFT_FRIENDS, LEFT_MID, LEFT_TOP, RIGHT_BOTTOM, RIGHT_FRIENDS, RIGHT_MID, RIGHT_TOP } from './scene-art.js';
 
-const KEY = 'focus.cat';
 const MESSAGES = ['Nice and steady.', 'One page at a time.', 'You’re doing well.', 'Breathe. Keep going.', 'We’re right here with you.'];
 const ENCOURAGE_SECONDS = 300;
 const SHOW_MS = 8000;
@@ -58,19 +57,13 @@ export function mountScene(doc) {
   return { cat: doc.getElementById('friend-cat'), bunny: doc.getElementById('friend-bunny') };
 }
 
-export function createCompanion({ root, actors, bubble, toggle, storage, date = new Date(), random = Math.random }) {
+export function createCompanion({ root, actors, bubble, date = new Date(), random = Math.random }) {
   let lastSlot = 0;
   let nextMessage = 0;
   let nextActionIn = 5;
   let bubbleTimeout;
 
   root.classList.toggle('festive', date.getMonth() === 11);
-
-  function apply() {
-    const off = storage.getItem(KEY) === 'off';
-    root.classList.toggle('scene-off', off);
-    toggle.textContent = off ? 'Show scene' : 'Hide scene';
-  }
 
   function act(name, action) {
     actors[name].classList.add(`act-${action}`);
@@ -83,12 +76,6 @@ export function createCompanion({ root, actors, bubble, toggle, storage, date = 
     clearTimeout(bubbleTimeout);
     bubbleTimeout = setTimeout(() => bubble.classList.remove('visible'), SHOW_MS);
   }
-
-  toggle.addEventListener('click', () => {
-    storage.setItem(KEY, storage.getItem(KEY) === 'off' ? 'on' : 'off');
-    apply();
-  });
-  apply();
 
   return {
     start() { lastSlot = 0; nextActionIn = 5; root.classList.remove('scene-nap'); say('Let’s study together.'); act('cat', 'wave'); act('bunny', 'wave'); },
@@ -108,6 +95,5 @@ export function createCompanion({ root, actors, bubble, toggle, storage, date = 
       act(name, ACTIONS[name][Math.floor(random() * ACTIONS[name].length)]);
       nextActionIn = 6 + Math.floor(random() * 7);
     },
-    reset() { storage.removeItem(KEY); apply(); },
   };
 }

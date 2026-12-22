@@ -50,5 +50,11 @@ Calm, trustworthy, focused, and quietly encouraging. The interface should feel l
 
 Use only small state transitions: timer changes, status changes, and completion feedback. Respect reduced-motion preferences.
 
-One exception, requested by the product owner: an animated study scene fills the empty space around the timer and study window. It is slow and gentle, never covers study material, naps while the timer is paused, and can be hidden with one button.
+One exception, requested by the product owner: an animated study scene fills the empty space around the timer and study window. It is slow and gentle, never covers study material, naps while the timer is paused, and can be turned off from the scene picker.
 
+The learner can pick from 20 mood scenes, the original study friends, or no scene. Rules for every mood scene:
+
+- The side gutters carry the detail. The top centre stays quiet so the timer is easy to read.
+- Each scene has its own place, palette, and movement, and an animal who studies too and naps when the timer pauses.
+- Performance limit (`LIMIT` in `src/ui/worlds/stage.js`): 20 frames a second at most, and drawing may use at most a fifth of the app's main thread. A scene that breaks the limit slows itself down.
+- Scenes are drawn in code. They load no image files and use no network.

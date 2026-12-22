@@ -1,0 +1,42 @@
+/* Mood scenes behind the app, and the picker. Colours come from the tokens in styles.css, plus --world-scrim, set per scene. */
+.world-stage { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity .6s; contain: strict; }
+.world-stage.on { opacity: 1; } .world-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+html:has(body.world) { scrollbar-color: #8a979f transparent; }
+body.world { --on-world: var(--ink); background: var(--world-scrim); }
+body.world-dark { --on-world: #f4f7f5; }
+.world .brand, .world .session-heading h1, .world .session-heading .eyebrow, .world .timer { color: var(--on-world); }
+.world .brand, .world .session-heading h1, .world .session-heading .eyebrow { text-shadow: 0 0 5px var(--world-scrim), 0 0 10px var(--world-scrim), 0 0 18px var(--world-scrim); }
+body.world-dark .brand-mark { background: var(--on-world); color: var(--ink); }
+.world .setup-card { margin-top: 14px; padding: clamp(24px, 4vw, 48px); } .world .setup-card h1 { font-size: clamp(2.1rem, 4.4vw, 3.5rem); } .world .setup-card .eyebrow { color: var(--accent); }
+.world .setup-card .lede { margin: 16px 0 26px; font-size: 1.05rem; }
+@media (min-width: 1200px) { .world .app-shell { width: min(1180px, 70vw); } }
+.world .setup-card, .world .summary-card { border-color: var(--paper); box-shadow: 0 24px 60px #0a141c40; }
+.world .session-card { background: none; border-color: transparent; box-shadow: none; padding: 0; margin-top: 14px; }
+.world .session-heading { border-bottom: 0; }
+.world .session-heading > div:first-child { position: relative; }
+.world .session-heading > div:first-child::before { content: ''; position: absolute; z-index: -1; inset: -26px -70px -22px; background: radial-gradient(closest-side, var(--world-scrim) 45%, transparent); opacity: .85; }
+.world .brand-mark { text-shadow: none; }
+.world .timer-wrap { position: relative; padding: 18px 0 26px; }
+.world .timer-wrap::before { content: ''; position: absolute; z-index: -1; inset: -34px 14% -20px; background: radial-gradient(closest-side, var(--world-scrim) 35%, transparent); opacity: .8; }
+.world .material-placeholder { box-shadow: 0 24px 60px #0a141c40; }
+.world .session-help, .world .signal-detail { width: fit-content; max-width: 100%; margin-inline: auto; padding: 5px 12px; border-radius: 10px; background: var(--paper); color: var(--muted); }
+
+.timer-wrap .cat-bubble { left: calc(50% + 140px); bottom: 72px; z-index: 1; }
+@media (max-width: 720px) { .timer-wrap .cat-bubble { left: 50%; bottom: -14px; translate: -50% 0; border-radius: 14px; } }
+.timer-wrap { position: relative; }
+
+.topbar-side { display: flex; align-items: center; gap: 10px; }
+.scene-button { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; background: var(--paper); color: var(--ink); font-size: .84rem; font-weight: 700; white-space: nowrap; }
+.scene-button:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+.scene-dialog[open] { display: flex; flex-direction: column; }
+.scene-dialog { width: min(1180px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: hidden; padding: 0; border: 0; border-radius: 24px; background: var(--paper); color: var(--ink); box-shadow: 0 30px 90px #0a141c66; }
+.scene-dialog::backdrop { background: #0a141c80; }
+.scene-dialog-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 24px 12px; }
+.scene-dialog-head h2 { margin: 0; font-size: 1.5rem; letter-spacing: -.03em; } .scene-dialog-head .primary-button { padding: 10px 18px; }
+.scene-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; padding: 6px 24px 24px; overflow-y: auto; }
+.scene-choice { display: grid; gap: 7px; padding: 6px 6px 9px; border: 2px solid transparent; border-radius: 14px; background: none; color: var(--ink); font-size: .88rem; font-weight: 700; text-align: left; }
+.scene-choice canvas { display: block; width: 100%; aspect-ratio: 1536 / 816; border-radius: 9px; background: var(--canvas); } .scene-choice span { padding-inline: 4px; }
+.scene-choice:hover { background: var(--canvas); } .scene-choice:active { transform: scale(.98); }
+.scene-choice[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
