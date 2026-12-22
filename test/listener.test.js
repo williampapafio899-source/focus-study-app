@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanHeard, createListener, LISTEN, sentenceReader } from '../src/assistant/listener.js';
+import { captions } from '../src/ui/lesson-player.js';
 import { trail } from '../src/ui/roadmap.js';
 
 const frame = (level) => new Float32Array(512).fill(level);
@@ -24,3 +25,7 @@ test('streamed text is read aloud one whole sentence at a time, without symbols'
   assert.deepEqual(said, ['Hi there.', 'Pi is 3.14 today!', 'One', 'Last']);
 });
 test('the roadmap path passes through every step', () => { assert.equal(trail([[1, 2], [3, 10]]), 'M1 2 C1 6 3 6 3 10'); });
+test('captions keep every word and its place', () => {
+  const text = 'One two. Three four? Five'; const lines = captions(text); assert.deepEqual(lines.map((line) => line.map((w) => w.word).join(' ')), ['One two.', 'Three four?', 'Five']);
+  for (const { word, at } of lines.flat()) assert.equal(text.slice(at, at + word.length), word);
+});

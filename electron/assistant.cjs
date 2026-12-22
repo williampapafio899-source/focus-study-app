@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { practiceReply } = require('./practice.cjs');
 const { LESSON_SYSTEM, sceneReader } = require('./lesson.cjs');
+const { makePicture, makeVoice, PICTURE_COST, VOICE_COST } = require('./media.cjs');
 
 const MODEL = 'claude-opus-5-6';
 const MAX_MESSAGE = 4000;
@@ -107,11 +108,11 @@ function explain(error, sdk) {
   return ['failed', 'That answer did not come through properly. Try asking again.'];
 }
 
-function createAssistant({ file, safeStorage, sdk, now = () => new Date(), makeClient, practiceDelay = 22 }) {
+function createAssistant({ file, safeStorage, sdk, fetch = globalThis.fetch, now = () => new Date(), makeClient, practiceDelay = 22 }) {
   const load = sdk ? () => sdk : () => require('@anthropic-ai/sdk');
   // The address is fixed here so that nothing in the computer's environment can redirect the key.
   const connectClient = makeClient ?? ((apiKey) => new (load())({ apiKey, authToken: null, baseURL: 'https://api.anthropic.com', logLevel: 'off' }));
-  let state = { key: null, limit: DEFAULT_LIMIT, spent: {}, log: [] };
+  let state = { key: null, mediaKey: null, limit: DEFAULT_LIMIT, spent: {}, log: [] };
   try { state = { ...state, ...JSON.parse(fs.readFileSync(file, 'utf8')) }; } catch { /* first run */ }
   let history = []; let context = ''; let roadmap = null; let sentProgress = ''; let minutes = 30; let goal = '';
   let active = null; let lesson = null; let lessonCount = 0; let waiting = null; let reserved = 0; let session = 0; // a new session silences anything still arriving for the old one
@@ -123,12 +124,13 @@ function createAssistant({ file, safeStorage, sdk, now = () => new Date(), makeC
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(`${file}.tmp`, JSON.stringify(state), { mode: 0o600 }); fs.renameSync(`${file}.tmp`, file);
   }
-  function charge(dollars) { state.spent = { [month()]: spent() + dollars }; save('reply'); }
-  function readKey() {
-    if (!state.key) return null;
-    try { return safeStorage.decryptString(Buffer.from(state.key, 'base64')); } catch { return null; }
+  function charge(dollars, event = 'reply') { state.spent = { [month()]: spent() + dollars }; save(event); }
+  function readKey(name = 'key') {
+    if (!state[name]) return null;
+    try { return safeStorage.decryptString(Buffer.from(state[name], 'base64')); } catch { return null; }
   }
-  const status = () => ({ connected: Boolean(readKey()), limit: state.limit, spent: Math.round(spent() * 1e4) / 1e4 });
+  const affordable = (dollars) => spent() + reserved + dollars <= state.limit;
+  const status = () => ({ connected: Boolean(readKey()), media: Boolean(readKey('mediaKey')), limit: state.limit, spent: Math.round(spent() * 1e4) / 1e4 });
 
   async function connect(value) {
     const key = typeof value === 'string' ? value.trim() : '';
@@ -140,6 +142,27 @@ function createAssistant({ file, safeStorage, sdk, now = () => new Date(), makeC
     return { ok: true, status: status() };
   }
   function disconnect() { drop(); history = []; if (state.key) { state.key = null; save('disconnected'); } return status(); }
+  // Pictures and the natural voice use a second, optional account.
+  async function connectMedia(value) {
+    const key = typeof value === 'string' ? value.trim() : '';
+    if (!/^[A-Za-z0-9_-]{8,80}:[A-Za-z0-9_-]{16,160}$/.test(key)) return { ok: false, message: 'That does not look like a fal.ai key. It has two parts with a colon between them.' };
+    if (!safeStorage.isEncryptionAvailable()) return { ok: false, message: 'Windows cannot protect the key on this computer, so Focus did not save it.' };
+    try { await makeVoice(key, { text: 'Hi' }, { fetch }); } // the only way to check the key; costs far less than a cent
+    catch (error) { return { ok: false, message: error.status === 401 ? 'fal.ai did not accept this key.' : error.status === 403 ? 'fal.ai refused this key. Check that the account has credit and the key may use every model.' : 'Focus could not reach fal.ai. Check your internet connection and try again.' }; }
+    state.mediaKey = safeStorage.encryptString(key).toString('base64'); charge(2 * VOICE_COST, 'pictures and voice connected'); return { ok: true, status: status() };
+  }
+  function disconnectMedia() { if (state.mediaKey) { state.mediaKey = null; save('pictures and voice disconnected'); } return status(); }
+  async function voice(request = {}) {
+    const key = readKey('mediaKey'); if (!key || !isText(request.text, 1000)) return { ok: false };
+    const price = request.text.length * VOICE_COST; if (!affordable(price)) return { ok: false }; reserved += price;
+    try { const sound = await makeVoice(key, request, { fetch }); charge(price, 'voice'); return { ok: true, sound }; } catch { return { ok: false }; } finally { reserved -= price; }
+  }
+  async function paint(scene, index, seed, signal, tell) {
+    const key = readKey('mediaKey'); if (!key || !scene.picture || !affordable(PICTURE_COST)) { tell({ type: 'lesson-art', index, image: null }); return; }
+    reserved += PICTURE_COST; let image = null;
+    try { image = await makePicture(key, { prompt: scene.picture, seed }, { fetch, signal }); charge(PICTURE_COST, 'picture'); } catch { /* the lesson uses one of the app's own scenes instead */ } finally { reserved -= PICTURE_COST; }
+    tell({ type: 'lesson-art', index, image });
+  }
   function setLimit(value) {
     const limit = Number(value);
     if (!Number.isFinite(limit) || limit < 1 || limit > 100) return { ok: false, message: 'Choose a limit from $1 to $100.' };
@@ -191,8 +214,9 @@ function createAssistant({ file, safeStorage, sdk, now = () => new Date(), makeC
   function startLesson(client, { topic, focus, minutes: length }, emit) {
     const mine = session; const id = `lesson-${lessonCount += 1}`; const controller = new AbortController(); lesson = controller; let count = 0;
     const tell = (event) => { if (mine === session) emit({ ...event, id }); };
-    const reader = sceneReader((scene) => { count += 1; if (count <= 12) tell({ type: 'lesson-scene', scene }); });
-    tell({ type: 'lesson-start', title: topic });
+    const seed = Math.floor(Math.random() * 1e6); const art = Boolean(readKey('mediaKey'));
+    const reader = sceneReader((scene) => { count += 1; if (count > 12) return; tell({ type: 'lesson-scene', scene }); if (art) paint(scene, count - 1, seed, controller.signal, tell); });
+    tell({ type: 'lesson-start', title: topic, art });
     const brief = `Topic: ${topic}\nFocus: ${focus || 'the main idea'}\nStudent's goal: ${goal || 'not given'}\nLength: about ${length} minutes, which is about ${length * 135} spoken words in ${Math.max(3, Math.round(length * 2.4))} scenes.`;
     (async () => {
       let problem = null;
@@ -298,7 +322,7 @@ function createAssistant({ file, safeStorage, sdk, now = () => new Date(), makeC
 
   const stopLesson = () => lesson?.abort();
 
-  return { status, connect, disconnect, setLimit, begin, send, stop, stopLesson, answerTab };
+  return { status, connect, disconnect, setLimit, begin, send, stop, stopLesson, answerTab, connectMedia, disconnectMedia, voice };
 }
 
 module.exports = { createAssistant, readRoadmap, costOf, MODEL };

@@ -66,9 +66,10 @@ Requested by the product owner. It answers questions, draws a roadmap, makes nar
 - It appears only while study material fills the screen: a small round icon at the bottom right that opens the panel when clicked. The normal session screen shows only the scene.
 - The panel's header is a strip of the learner's chosen scene, and Pip, the animal friend, is its face. Radii: panel 24px, cards 16px, controls 11px.
 - Off by default. Without an AI account it gives clearly labelled sample answers and uses no internet.
-- The key is encrypted by Windows and is only ever read in the main process. `electron/assistant.cjs` is the only file that uses the internet; `npm run verify:offline` checks this.
+- The key is encrypted by Windows and is only ever read in the main process. `electron/assistant.cjs` and `electron/media.cjs` are the only files that use the internet; `npm run verify:offline` checks this.
 - Sent to the AI: the goal, messages, roadmap progress, and pages or files the learner allows. Never sent: camera data or voice recordings.
 - It asks before using study tabs. It can open approved sites, read, scroll and highlight. It cannot click, type, sign in or submit.
 - Every reply is counted against a monthly limit that the learner sets.
 - Speech is recognised on the device with Whisper base. Replies are read aloud with Windows voices.
-- Lessons are scenes that Focus draws itself, so the first can play while the rest are being written.
+- Lessons play like a short film: a slow camera over a living mood scene, words and diagrams that build in step with the voice, and word-by-word captions. The first scene plays while the rest are being written.
+- Optional fal.ai account: FLUX.2 klein paints a picture for each lesson scene, and Kokoro gives Pip a natural voice. It receives picture descriptions and the words Pip speaks, with storage turned off. Without it, lessons use the mood scenes and Windows voices. Both accounts share the one monthly limit.

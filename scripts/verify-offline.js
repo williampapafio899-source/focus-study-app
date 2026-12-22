@@ -3,9 +3,9 @@ import { readFile, readdir } from 'node:fs/promises';
 const html = await readFile('index.html', 'utf8');
 const app = await readFile('src/ui/app.js', 'utf8');
 const vision = await readFile('src/vision/mediapipe-face-presence.js', 'utf8');
-// Only electron/assistant.cjs may use the internet, and only after the learner connects their own AI account.
+// Only these two files may use the internet, and only after the learner connects their own accounts.
 const folders = ['src/ui', 'src/ui/worlds', 'src/assistant', 'src/vision', 'src/session', 'src/persistence', 'src/materials', 'src/security', 'electron'];
-const files = (await Promise.all(folders.map(async (folder) => (await readdir(folder)).filter((name) => /\.c?js$/.test(name)).map((name) => `${folder}/${name}`)))).flat().filter((name) => name !== 'electron/assistant.cjs');
+const files = (await Promise.all(folders.map(async (folder) => (await readdir(folder)).filter((name) => /\.c?js$/.test(name)).map((name) => `${folder}/${name}`)))).flat().filter((name) => !['electron/assistant.cjs', 'electron/media.cjs'].includes(name));
 const sources = [html, ...await Promise.all(files.map((name) => readFile(name, 'utf8')))];
 const forbidden = ['fetch(', 'XMLHttpRequest', 'WebSocket(', 'sendBeacon', '@anthropic-ai'];
 const matches = forbidden.filter((token) => sources.some((source) => source.includes(token)));

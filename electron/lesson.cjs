@@ -4,10 +4,12 @@ const LESSON_SYSTEM = `You write short narrated explainer lessons for a student.
 
 Reply with JSON Lines only: one complete JSON object per line, no other text and no code fences.
 
-Every line is one scene: {"heading": "...", "narration": "...", "visual": {...}}
+Every line is one scene: {"heading": "...", "narration": "...", "picture": "...", "visual": {...}}
 - heading: at most 7 words.
 - narration: 35 to 75 words, spoken style, plain words, no symbols that sound odd when read aloud. Say "divided by" rather than "/".
-- visual is one of:
+- picture: 20 to 45 words describing one illustration to paint behind the scene: a concrete place, objects and action that show the idea or a clear metaphor for it. Never ask for text, numbers, diagrams, or real people. Carry the same characters or place through the lesson so it feels like one film.
+- visual is what the app animates on top. It is one of:
+  {"kind":"picture","text":"optional caption, at most 8 words"} when the painting alone tells the story
   {"kind":"idea","text":"one key sentence, at most 14 words"}
   {"kind":"points","items":["2 to 4 short phrases"]}
   {"kind":"flow","items":["2 to 5 stages in order"]}
@@ -17,13 +19,14 @@ Every line is one scene: {"heading": "...", "narration": "...", "visual": {...}}
   {"kind":"bars","unit":"...","items":[{"label":"...","value":12}]}
 Keep every item under 8 words. Items appear one by one in the order the narration mentions them. Use "bars" only with real, well-known numbers.
 
-Teach in this order: why it matters, the main idea, how it works, one concrete worked example, a common mistake, then a recap that ends with one question to think about. Vary the visuals. Do not use em dashes, emoji or LaTeX. If you are unsure of a fact, leave it out.`;
+Teach in this order: why it matters, the main idea, how it works, one concrete worked example, a common mistake, then a recap that ends with one question to think about. Vary the visuals, and use "picture" for one or two scenes, such as the opening. Do not use em dashes, emoji or LaTeX. If you are unsure of a fact, leave it out.`;
 
 const short = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
 const list = (value, min, max) => Array.isArray(value) && value.length >= min && value.length <= max && value.every((item) => short(item, 90));
 const side = (value) => value && short(value.title, 60) && list(value.items, 1, 4);
 
 const VISUALS = {
+  picture: (v) => ({ kind: 'picture', text: short(v.text, 90) ? v.text : '' }),
   idea: (v) => short(v.text, 160) && { kind: 'idea', text: v.text },
   points: (v) => list(v.items, 2, 5) && { kind: 'points', items: v.items },
   flow: (v) => list(v.items, 2, 6) && { kind: 'flow', items: v.items },
@@ -39,7 +42,7 @@ function readScene(line) {
   if (!raw || !short(raw.heading, 90) || !short(raw.narration, 900)) return null;
   const kind = raw.visual?.kind;
   const visual = (Object.hasOwn(VISUALS, kind ?? '') && VISUALS[kind](raw.visual)) || { kind: 'idea', text: raw.heading };
-  return { heading: raw.heading.trim(), narration: raw.narration.trim(), visual };
+  return { heading: raw.heading.trim(), narration: raw.narration.trim(), ...(short(raw.picture, 700) ? { picture: raw.picture.trim() } : {}), visual };
 }
 
 // Feeds streamed text in and calls back once per finished scene.

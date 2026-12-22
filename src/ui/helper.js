@@ -9,16 +9,16 @@ import { cleanHeard, sentenceReader } from '../assistant/listener.js';
 
 const money = (n) => `$${n.toFixed(2)}`;
 
-export function createHelper({ doc, platform, storage, paintStrip, tabHelper }) {
+export function createHelper({ doc, platform, storage, paintStrip, scenery, tabHelper }) {
   const $ = (id) => doc.getElementById(id); const ask = (action, value) => platform.assistant(action, value);
   const button = $('helper-button'); const panel = $('helper'); const log = $('helper-log'); const input = $('helper-input'); const send = $('helper-send');
   for (const [id, name] of [['helper-settings-button', 'gear-six'], ['helper-close', 'x'], ['helper-back', 'arrow-left'], ['helper-call', 'phone'], ['helper-suggest-map', 'path']]) $(id).prepend(icon(doc, name));
   button.querySelector('span').append(icon(doc, 'chat-circle-dots'));
   const face = createPip($('helper-face')); const avatar = createPip($('helper-avatar')); const caller = createPip($('call-pip'), { whole: true });
   let world = null; let status = { connected: false, limit: 5, spent: 0 }; let busy = false; let goal = ''; let map; let reply; let thinking; let lastAsked = ''; let drawn; const lessons = new Map();
-  let call; let reader; const heardQueue = [];
-  const speaker = createSpeaker({ storage });
-  const player = createLessonPlayer({ doc, speaker, onToggle: () => callState() });
+  let speakerNatural = false; let call; let reader; const heardQueue = [];
+  const speaker = createSpeaker({ storage, fetchVoice: (request) => ask('voice', request) });
+  const player = createLessonPlayer({ doc, speaker, scenery, onToggle: () => callState() });
   speaker.watch(() => callState());
 
   const make = (tag, className, text) => { const el = doc.createElement(tag); if (className) el.className = className; if (text !== undefined) el.textContent = text; return el; };
@@ -34,6 +34,7 @@ export function createHelper({ doc, platform, storage, paintStrip, tabHelper }) 
   function open() { panel.hidden = false; panel.classList.add('open'); button.hidden = true; button.setAttribute('aria-expanded', 'true'); paint(); avatar.draw(); input.focus(); }
   function close() { panel.classList.remove('open'); panel.hidden = true; button.hidden = false; button.setAttribute('aria-expanded', 'false'); face.draw(); button.focus(); }
   button.addEventListener('click', open); $('helper-close').addEventListener('click', () => { hangUp(); close(); });
+  doc.addEventListener('keydown', (event) => { if (call && event.key === ' ' && speaker.talking && !player.open && !/^(BUTTON|INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) { event.preventDefault(); hushCall(); } });
   panel.addEventListener('keydown', (event) => { if (event.key === 'Escape') { if (panel.classList.contains('settings')) settings(false); else { hangUp(); close(); } } });
 
   // --- Talking to the AI
@@ -73,15 +74,16 @@ export function createHelper({ doc, platform, storage, paintStrip, tabHelper }) 
 
   // --- Lessons
   function lessonCard(event) {
-    endReply(); const lesson = { title: event.title, scenes: [], complete: false, card: make('section', 'lesson-card') }; lessons.set(event.id, lesson);
+    endReply(); const lesson = { title: event.title, art: event.art === true, scenes: [], complete: false, card: make('section', 'lesson-card') }; lessons.set(event.id, lesson);
     lesson.state = make('p', '', 'Writing the first part'); lesson.play = make('button', 'lesson-card-play'); lesson.play.type = 'button'; lesson.play.disabled = true; lesson.play.setAttribute('aria-label', `Play ${event.title}`); lesson.play.append(icon(doc, 'play'));
     const words = make('div'); words.append(make('h3', '', event.title), lesson.state); lesson.card.append(lesson.play, words); lesson.play.addEventListener('click', () => { hushCall(); player.play(lesson); }); add(lesson.card);
   }
   async function lessonScene({ id, scene }) {
     const lesson = lessons.get(id); if (!lesson) return; lesson.scenes.push(scene); lesson.play.disabled = false; lesson.state.textContent = 'Ready to play. More parts are on the way.'; player.update(lesson);
-    if (lesson.scenes.length > 1) return;
+    if (lesson.scenes.length > 1) return; speaker.prepare(scene.narration);
     await new Promise((resolve) => { setTimeout(resolve, 400); }); await speaker.quiet(); if (lessons.get(id) === lesson && panel.classList.contains('open') && !player.open) player.play(lesson);
   }
+  function lessonArt({ id, index, image }) { const lesson = lessons.get(id); if (!lesson?.scenes[index]) return; lesson.scenes[index].image = image; player.update(lesson); }
   function lessonEnd({ id, problem, status: next }) {
     const lesson = lessons.get(id); if (!lesson) return; lesson.complete = true; if (next) showStatus(next); player.update(lesson);
     const seconds = lesson.scenes.reduce((sum, s) => sum + s.narration.split(/\s+/).length / 2.5, 0); lesson.state.textContent = problem ?? `${lesson.scenes.length} parts, about ${Math.max(1, Math.round(seconds / 60))} min`; if (!lesson.scenes.length) lesson.play.remove();
@@ -90,7 +92,7 @@ export function createHelper({ doc, platform, storage, paintStrip, tabHelper }) 
   platform.onAssistant((event) => {
     if (event.type === 'text') { text(event.delta); reader?.add(event.delta); }
     else if (event.type === 'roadmap') showMap(event.roadmap);
-    else if (event.type === 'lesson-start') lessonCard(event); else if (event.type === 'lesson-scene') lessonScene(event); else if (event.type === 'lesson-end') lessonEnd(event);
+    else if (event.type === 'lesson-start') lessonCard(event); else if (event.type === 'lesson-scene') lessonScene(event); else if (event.type === 'lesson-art') lessonArt(event); else if (event.type === 'lesson-end') lessonEnd(event);
     else if (event.type === 'tab') { endReply(); tabHelper.handle(event).then((result) => ask('tab', { id: event.id, ...result })); }
     else if (event.type === 'done' || event.type === 'error') done(event);
   });
@@ -110,18 +112,24 @@ export function createHelper({ doc, platform, storage, paintStrip, tabHelper }) 
   // --- Settings
   function showStatus(next) {
     status = next; $('helper-mode').textContent = status.connected ? `${money(status.spent)} of ${money(status.limit)} used this month` : 'Practice mode: these are sample answers.';
-    $('helper-connect-link').hidden = status.connected; $('key-form').hidden = status.connected; $('helper-connected').hidden = !status.connected; $('helper-limit').value = status.limit;
+    $('helper-connect-link').hidden = status.connected; $('key-form').hidden = status.connected; $('helper-connected').hidden = !status.connected; $('media-form').hidden = !status.connected || status.media; $('media-connected').hidden = !status.media; if (speakerNatural !== status.media) { speakerNatural = status.media; speaker.natural(status.media); } $('helper-limit').value = status.limit;
   }
+  function listVoices() { const list = $('helper-voice'); list.replaceChildren(...speaker.voices().map((v) => { const option = make('option', '', v.name); option.value = v.id; return option; })); list.value = speaker.chosen() ?? ''; }
   function settings(show) {
     panel.classList.toggle('settings', show); $('helper-settings').hidden = !show; $('helper-chat').hidden = show; $('helper-back').hidden = !show; $('helper-settings-button').hidden = show; $('helper-title').textContent = show ? 'Helper settings' : 'Study helper';
-    if (!show) { $('helper-key').value = ''; $('key-problem').textContent = ''; input.focus(); return; }
-    const list = $('helper-voice'); list.replaceChildren(...speaker.voices().map((v) => { const option = make('option', '', v.name.replace(/ - .*/, '')); option.value = v.voiceURI; return option; })); list.value = speaker.voice()?.voiceURI ?? ''; (status.connected ? $('helper-limit') : $('helper-key')).focus();
+    if (!show) { $('helper-key').value = ''; $('key-problem').textContent = ''; $('media-key').value = ''; $('media-problem').textContent = ''; input.focus(); return; }
+    listVoices(); (status.connected ? $('helper-limit') : $('helper-key')).focus();
   }
   $('helper-settings-button').addEventListener('click', () => settings(true)); $('helper-connect-link').addEventListener('click', () => settings(true)); $('helper-back').addEventListener('click', () => settings(false));
   $('key-form').addEventListener('submit', async (event) => {
     event.preventDefault(); const field = $('helper-key'); const value = field.value; field.value = ''; $('key-problem').textContent = 'Checking the key'; $('key-save').disabled = true;
     const result = await ask('connect', value).catch(() => ({ ok: false, message: 'Something went wrong. Try again.' })); $('key-save').disabled = false; $('key-problem').textContent = result.ok ? '' : result.message; if (result.ok) { showStatus(result.status); settings(false); note('Connected. Ask me anything about your goal.'); }
   });
+  $('media-form').addEventListener('submit', async (event) => {
+    event.preventDefault(); const field = $('media-key'); const value = field.value; field.value = ''; $('media-problem').textContent = 'Checking the key'; $('media-save').disabled = true;
+    const result = await ask('connect-media', value).catch(() => ({ ok: false, message: 'Something went wrong. Try again.' })); $('media-save').disabled = false; $('media-problem').textContent = result.ok ? '' : result.message; if (result.ok) { showStatus(result.status); listVoices(); speaker.stop(); speaker.say('Hi, I am Pip. This is my new voice.'); }
+  });
+  $('media-disconnect').addEventListener('click', async () => { showStatus(await ask('disconnect-media')); listVoices(); });
   $('helper-disconnect').addEventListener('click', async () => showStatus(await ask('disconnect')));
   $('helper-limit').addEventListener('change', async (event) => { const result = await ask('limit', event.target.value); $('limit-problem').textContent = result.ok ? 'Saved.' : result.message; if (result.ok) showStatus(result.status); });
   $('helper-voice').addEventListener('change', (event) => { speaker.choose(event.target.value); speaker.stop(); speaker.say('Hi, this is how I sound.'); });
@@ -162,6 +170,6 @@ export function createHelper({ doc, platform, storage, paintStrip, tabHelper }) 
     // The helper only appears while the study material fills the screen. The conversation is kept in between.
     show(visible) { if (visible === !(button.hidden && panel.hidden)) return; hangUp(); if (!panel.hidden) { panel.classList.remove('open'); panel.hidden = true; button.setAttribute('aria-expanded', 'false'); } button.hidden = !visible; if (visible) face.draw(); },
     end() { ask('stop'); ask('stop-lesson'); clear(); this.show(false); },
-    forget() { ask('disconnect').then(showStatus); },
+    forget() { ask('disconnect-media').then(() => ask('disconnect')).then(showStatus); },
   };
 }

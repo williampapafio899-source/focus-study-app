@@ -1,7 +1,7 @@
 import { createCompanion, mountScene } from './companion.js';
 import { createScenePicker } from './scene-picker.js';
 import { WORLDS } from './worlds/index.js';
-import { createStage, paintPreview, paintStrip } from './worlds/stage.js';
+import { createStage, paintPreview, paintStrip, createScenery } from './worlds/stage.js';
 import { createHelper } from './helper.js';
 import { createTabHelper } from './tab-helper.js';
 import { createTimer, TimerState } from '../session/timer-state-machine.js';
@@ -218,11 +218,15 @@ const studyTabs = {
     return openInActiveTab(url, label) ? studyTabs.active() : undefined;
   },
 };
+// Lessons without painted pictures are set in the darker mood scenes, starting from the learner's own.
+const FILM = WORLDS.filter((world) => world.dark && !['beacon', 'train'].includes(world.id)); // those two leave the middle bare
+let filmStart = 0;
+const scenery = (index, layer) => createScenery(FILM[(filmStart + index * 3) % FILM.length], layer, 1280, 720);
 let helper;
 if (window.focusPlatform?.assistant) {
   const tabHelper = createTabHelper({ tabs: studyTabs, isAllowed: (url) => isAllowedUrl(url, allowedDomains), confirm: () => helper.confirmTabs() });
-  helper = createHelper({ doc: document, platform: window.focusPlatform, storage: window.localStorage, paintStrip, tabHelper });
-  scenes.watch((world) => helper.scene(world));
+  helper = createHelper({ doc: document, platform: window.focusPlatform, storage: window.localStorage, paintStrip, scenery, tabHelper });
+  scenes.watch((world) => { filmStart = Math.max(0, FILM.indexOf(world)); helper.scene(world); });
 }
 const showHelper = () => helper?.show(Boolean(timer) && materialSurface.classList.contains('material-expanded'));
 const beginHelper = () => { helper?.begin({ goal: sessionObjective, minutes: plannedSeconds / 60 }); showHelper(); };

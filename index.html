@@ -46,7 +46,7 @@
         </div>
         <button class="primary-button" id="start-button">Begin session <span aria-hidden="true">→</span></button>
         <p class="microcopy">You can always end a session safely. Focus never records or stores camera frames.</p>
-        <details class="privacy-panel"><summary>Privacy, history, and approved sites</summary><p>Focus stores only settings and aggregate session summaries on this device. It never stores camera frames, iris landmarks, or gaze traces.</p><p>The study helper is off until you connect your own AI account. When it is on, your study goal, your messages, your roadmap progress, and any study page or file you let it read are sent to Anthropic to write the answers. Voice calls are turned into text on this device, and only the text is sent. Chats are not saved by Focus.</p><div class="domain-settings"><label class="field" for="domain-input">Add an approved educational domain<input id="domain-input" type="text" placeholder="example.edu" /></label><button class="text-button" id="add-domain-button" type="button">Add domain</button><div id="domain-list" class="history-list"></div></div><button class="text-button" id="clear-data-button">Clear local history and settings</button><div id="history-list" class="history-list"></div></details>
+        <details class="privacy-panel"><summary>Privacy, history, and approved sites</summary><p>Focus stores only settings and aggregate session summaries on this device. It never stores camera frames, iris landmarks, or gaze traces.</p><p>The study helper is off until you connect your own AI account. When it is on, your study goal, your messages, your roadmap progress, and any study page or file you let it read are sent to Anthropic to write the answers. If you also connect fal.ai, it receives descriptions of lesson pictures and the words the helper speaks. Voice calls are turned into text on this device, and only the text is sent. Chats are not saved by Focus.</p><div class="domain-settings"><label class="field" for="domain-input">Add an approved educational domain<input id="domain-input" type="text" placeholder="example.edu" /></label><button class="text-button" id="add-domain-button" type="button">Add domain</button><div id="domain-list" class="history-list"></div></div><button class="text-button" id="clear-data-button">Clear local history and settings</button><div id="history-list" class="history-list"></div></details>
       </section>
 
       <section class="session-card hidden" id="session-view" aria-labelledby="session-title">
@@ -125,17 +125,20 @@
           <button class="helper-primary" id="key-save" type="submit">Connect</button>
           <p>Windows encrypts the key on this computer, and Focus never shows it again.</p>
         </form>
+        <form id="media-form"><h3>Painted videos and a natural voice</h3><p>Optional. Create a key at fal.ai, a separate pay-as-you-go account, and paste it here. A two minute lesson costs about 6 cents extra.</p><label for="media-key">fal.ai key</label><input id="media-key" type="password" autocomplete="off" spellcheck="false" /><p class="helper-problem" id="media-problem" role="status"></p><button class="helper-primary" id="media-save" type="submit">Connect</button></form>
+        <section id="media-connected" hidden><h3>Painted videos and natural voice are on</h3><button class="helper-quiet" id="media-disconnect" type="button">Disconnect</button></section>
         <section id="helper-connected" hidden><h3>The AI is connected</h3><p>Disconnecting deletes the key from this computer.</p><button class="helper-quiet" id="helper-disconnect" type="button">Disconnect</button></section>
         <section><label for="helper-limit">Most to spend each month, in US dollars</label><input id="helper-limit" type="number" min="1" max="100" step="1" /><p class="helper-problem" id="limit-problem" role="status"></p></section>
         <section><label for="helper-voice">Voice for calls and lessons</label><select id="helper-voice"></select></section>
-        <section><h3>What is sent</h3><p>Your goal, messages, roadmap progress and any page or file you let Pip read go to Anthropic, which usually keeps them for 30 days. Your camera and the sound of your voice never leave this computer.</p></section>
+        <section><h3>What is sent</h3><p>Your goal, messages, roadmap progress and any page or file you let Pip read go to Anthropic, which usually keeps them for 30 days. If you connect fal.ai, it receives picture descriptions and the words Pip speaks. Your camera and the sound of your voice never leave this computer.</p></section>
       </div>
     </aside>
     <dialog class="lesson" id="lesson" aria-labelledby="lesson-title">
+      <div class="lesson-film" id="lesson-film" aria-hidden="true"></div>
       <header><h2 id="lesson-title"></h2><button id="lesson-close" type="button" aria-label="Close lesson"></button></header>
       <div class="lesson-stage" id="lesson-stage"></div>
-      <footer><canvas id="lesson-pip" data-size="150" aria-hidden="true"></canvas><p id="lesson-words"></p>
-        <div class="lesson-controls"><button id="lesson-back" type="button" aria-label="Previous part"></button><button class="lesson-play" id="lesson-play" type="button"></button><button id="lesson-next" type="button" aria-label="Next part"></button><div class="lesson-dots" id="lesson-dots"></div></div></footer>
+      <footer><p id="lesson-words"></p>
+        <div class="lesson-controls"><canvas id="lesson-pip" data-size="60" aria-hidden="true"></canvas><button id="lesson-back" type="button" aria-label="Previous part"></button><button class="lesson-play" id="lesson-play" type="button"></button><button id="lesson-next" type="button" aria-label="Next part"></button><div class="lesson-dots" id="lesson-dots"></div></div></footer>
     </dialog>
     <script type="module" src="src/ui/app.js"></script>
   </body>

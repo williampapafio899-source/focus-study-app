@@ -1,6 +1,6 @@
 // Decides when someone is talking. Takes short frames of 16 kHz sound and hands back whole sentences.
 const FRAME = 512; // 32 ms
-export const LISTEN = Object.freeze({ startFrames: 4, endFrames: 24, before: 10, shortest: 10, longest: 850, quiet: 0.009 });
+export const LISTEN = Object.freeze({ startFrames: 4, endFrames: 21, before: 10, shortest: 10, longest: 850, quiet: 0.009 });
 
 export function createListener({ onSpeech, onStart = () => {} }) {
   let floor = 0.004; let loud = 0; let silent = 0; let recent = []; let speech = null;

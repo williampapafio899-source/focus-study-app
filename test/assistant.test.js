@@ -34,7 +34,7 @@ function setup(replies = [], options = {}) {
       };
     } } },
   });
-  const assistant = createAssistant({ file, safeStorage, sdk, makeClient, practiceDelay: 0, now: options.now });
+  const assistant = createAssistant({ file, safeStorage, sdk, makeClient, fetch: options.fetch, practiceDelay: 0, now: options.now });
   return { assistant, file, requests, events, emit: (e) => events.push(e) };
 }
 
@@ -175,4 +175,38 @@ test('an open PDF is passed on as a document, and files that are too long are no
     assistant.answerTab({ id: 'read_page', ok: true, text: 'notes.pdf', pdf: pdf(pages) }); await sent;
     const answer = requests[1].messages.at(-1).content[0]; assert.equal(Array.isArray(answer.content) && answer.content[1].type === 'document', fine); assert.equal(Boolean(answer.is_error), !fine);
   }
+});
+
+const FAL = `${'a'.repeat(12)}:${'b'.repeat(32)}`;
+const falStub = (calls, { status = 200, image = 'data:image/jpeg;base64,AAAA', host = 'v3.fal.media' } = {}) => async (url, init = {}) => {
+  calls.push({ url: String(url), headers: init.headers, body: init.body && JSON.parse(init.body) });
+  if (!init.body) return { ok: true, arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer };
+  if (status !== 200) return { ok: false, status };
+  return { ok: true, json: async () => (String(url).includes('flux') ? { images: [{ url: image }] } : { audio: { url: `https://${host}/files/a.wav` } }) };
+};
+
+test('the picture and voice key is checked, encrypted, and never handed back', async () => {
+  const calls = []; const { assistant, file } = setup([], { fetch: falStub(calls) });
+  for (const bad of ['', 'abc', 'no-colon-here-but-long-enough', null]) assert.equal((await assistant.connectMedia(bad)).ok, false);
+  assert.equal(calls.length, 0); const result = await assistant.connectMedia(FAL); assert.equal(result.ok, true); assert.equal(result.status.media, true);
+  assert.equal(JSON.stringify(result).includes(FAL), false); assert.equal(readFileSync(file, 'utf8').includes(FAL), false);
+  assert.equal(calls[0].url, 'https://fal.run/fal-ai/kokoro/american-english'); assert.equal(calls[0].headers['X-Fal-Store-IO'], '0'); assert.equal(calls[1].headers, undefined); // the key is not sent to the file host
+  assistant.disconnectMedia(); assert.equal(assistant.status().media, false); assert.deepEqual(await assistant.voice({ text: 'Hi' }), { ok: false });
+  const refused = setup([], { fetch: falStub([], { status: 401 }) }); assert.match((await refused.assistant.connectMedia(FAL)).message, /did not accept/); assert.equal(refused.assistant.status().media, false);
+});
+
+test('paintings arrive beside their scenes, and a bad one never stops the lesson', async () => {
+  for (const [image, fine] of [['data:image/jpeg;base64,AAAA', true], ['https://elsewhere.example/x.jpg', false], ['data:image/svg+xml;base64,AAAA', false]]) {
+    const painted = { ...scene(1), picture: 'A lighthouse keeper sorting letters' };
+    const { assistant, events, emit } = setup([tool('make_lesson', { topic: 'Cells', minutes: 1 }), textReply(`${JSON.stringify(painted)}\n${JSON.stringify(scene(2))}`), textReply('On its way.')], { fetch: falStub([], { image }) });
+    await assistant.connect(KEY); await assistant.connectMedia(FAL); assistant.begin({}); await assistant.send({ text: 'Video please' }, emit); for (let i = 0; i < 20; i += 1) await new Promise(setImmediate);
+    const art = events.filter((e) => e.type === 'lesson-art'); assert.deepEqual(art.map((e) => Boolean(e.image)).sort(), [false, fine].sort()); assert.equal(events.filter((e) => e.type === 'lesson-scene').length, 2); assert.equal(events.find((e) => e.type === 'lesson-start').art, true);
+  }
+});
+
+test('the natural voice counts towards the limit and only downloads from fal', async () => {
+  const good = setup([], { fetch: falStub([]) }); await good.assistant.connectMedia(FAL); good.assistant.setLimit(1);
+  assert.deepEqual([...(await good.assistant.voice({ text: 'Hello', voice: 'nonsense' })).sound], [1, 2, 3]); for (let i = 0; i < 60; i += 1) await good.assistant.voice({ text: 'x'.repeat(1000) });
+  assert.ok(good.assistant.status().spent <= 1); assert.equal((await good.assistant.voice({ text: 'x'.repeat(1000) })).ok, false); assert.equal((await good.assistant.voice({ text: 'x'.repeat(1001) })).ok, false);
+  const calls = []; const odd = setup([], { fetch: falStub(calls, { host: 'fal.media.example.com' }) }); assert.equal((await odd.assistant.connectMedia(FAL)).ok, false); assert.equal(calls.length, 1);
 });

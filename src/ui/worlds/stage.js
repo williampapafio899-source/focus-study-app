@@ -39,6 +39,13 @@ export function paintStrip(world, el, width, height) {
   const down = (LOWER[world.id] ?? 0) * px; layers.forEach((l) => c.drawImage(l, 0, el.height - l.height + down)); layers.forEach((l) => { l.width = 1; l.height = 1; });
 }
 
+// One scene as a film backdrop: the still parts are painted once, and draw() moves the living parts.
+export function createScenery(world, root, width, height) {
+  const v = measure(width, height, width * 0.21, 1); const layers = [canvas(1, 1), canvas(1, 1), canvas(1, 1)]; root.replaceChildren(...layers);
+  const { live, state } = paintAll(world, v, layers);
+  return (t) => { live.clearRect(0, 0, width, height); world.live(live, v, t, state); };
+}
+
 export function createStage(doc, { still = matchMedia('(prefers-reduced-motion: reduce)') } = {}) {
   const root = doc.createElement('div'); root.className = 'world-stage'; root.setAttribute('aria-hidden', 'true');
   const layers = [0, 1, 2].map(() => doc.createElement('canvas')); root.append(...layers); doc.body.prepend(root);
