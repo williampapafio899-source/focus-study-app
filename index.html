@@ -8,18 +8,19 @@
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="src/ui/scene.css" />
     <link rel="stylesheet" href="src/ui/worlds/worlds.css" />
+    <link rel="stylesheet" href="src/ui/helper.css" />
   </head>
   <body>
     <main class="app-shell">
       <header class="topbar">
         <a class="brand" href="index.html" aria-label="Focus home"><span class="brand-mark">F</span> Focus</a>
-        <div class="topbar-side"><p class="privacy-note"><span aria-hidden="true">●</span> Processed on this device</p><button class="scene-button" id="scene-button" type="button" aria-haspopup="dialog">Change scene</button></div>
+        <div class="topbar-side"><p class="privacy-note"><span aria-hidden="true">●</span> Camera stays on this device</p><button class="scene-button" id="scene-button" type="button" aria-haspopup="dialog">Change scene</button></div>
       </header>
 
       <section class="setup-card" id="setup-view" aria-labelledby="setup-title">
         <p class="eyebrow">A quieter way to learn</p>
         <h1 id="setup-title">Make time for what matters.</h1>
-        <p class="lede">Focus counts the time you are present at your screen. Camera processing stays local, and nothing is uploaded.</p>
+        <p class="lede">Focus counts the time you are present at your screen. Camera processing stays on this device and is never uploaded.</p>
         <div class="setup-grid">
           <label class="field field-wide">Today’s study objective
             <input id="objective-input" type="text" maxlength="140" placeholder="e.g. Understand subnetting and solve three practice problems" />
@@ -45,7 +46,7 @@
         </div>
         <button class="primary-button" id="start-button">Begin session <span aria-hidden="true">→</span></button>
         <p class="microcopy">You can always end a session safely. Focus never records or stores camera frames.</p>
-        <details class="privacy-panel"><summary>Privacy, history, and approved sites</summary><p>Focus stores only settings and aggregate session summaries on this device. It never stores camera frames, iris landmarks, or gaze traces.</p><div class="domain-settings"><label class="field" for="domain-input">Add an approved educational domain<input id="domain-input" type="text" placeholder="example.edu" /></label><button class="text-button" id="add-domain-button" type="button">Add domain</button><div id="domain-list" class="history-list"></div></div><button class="text-button" id="clear-data-button">Clear local history and settings</button><div id="history-list" class="history-list"></div></details>
+        <details class="privacy-panel"><summary>Privacy, history, and approved sites</summary><p>Focus stores only settings and aggregate session summaries on this device. It never stores camera frames, iris landmarks, or gaze traces.</p><p>The study helper is off until you connect your own AI account. When it is on, your study goal, your messages, your roadmap progress, and any study page or file you let it read are sent to Anthropic to write the answers. Voice calls are turned into text on this device, and only the text is sent. Chats are not saved by Focus.</p><div class="domain-settings"><label class="field" for="domain-input">Add an approved educational domain<input id="domain-input" type="text" placeholder="example.edu" /></label><button class="text-button" id="add-domain-button" type="button">Add domain</button><div id="domain-list" class="history-list"></div></div><button class="text-button" id="clear-data-button">Clear local history and settings</button><div id="history-list" class="history-list"></div></details>
       </section>
 
       <section class="session-card hidden" id="session-view" aria-labelledby="session-title">
@@ -59,7 +60,7 @@
         </div>
         <video id="camera-preview" class="camera-preview" autoplay muted playsinline aria-hidden="true"></video>
         <div class="friends" aria-hidden="true"><div class="friend-group left" id="friends-left"><p class="cat-bubble" id="cat-bubble" aria-hidden="true"></p></div><div class="friend-group right" id="friends-right"></div></div>
-        <div class="material-placeholder" tabindex="0" aria-label="Study material area"><div class="material-toolbar"><div id="browser-tabs" class="browser-tabs" role="tablist" aria-label="Study browser tabs"></div><button class="text-button hidden" id="material-expand-button" type="button">Expand material</button></div><span class="placeholder-icon" aria-hidden="true">✦</span><h2 id="material-title">Choose your study material</h2><p id="material-description">Open a local file. It stays on this device and is never uploaded.</p><label class="file-button" id="local-file-label" for="material-input">Choose local file</label><input id="material-input" type="file" accept=".pdf,.txt,.md,.html,.htm" /><div class="search-row"><input id="study-search" type="search" placeholder="Paste an approved URL or search by keyword" aria-label="Open an approved URL or search by keyword" /><button class="file-button" id="study-search-button" type="button">Open / Search</button></div><p id="url-status" class="url-status" role="status"></p><pre id="text-material" class="text-material hidden"></pre><iframe id="pdf-material" class="pdf-material hidden" title="Local PDF study material"></iframe><div id="web-materials" class="web-materials"></div></div>
+        <div class="material-placeholder" tabindex="0" aria-label="Study material area"><div class="material-toolbar"><div id="browser-tabs" class="browser-tabs" role="tablist" aria-label="Study browser tabs"></div><button class="text-button hidden" id="material-expand-button" type="button">Expand material</button></div><span class="placeholder-icon" aria-hidden="true">✦</span><h2 id="material-title">Choose your study material</h2><p id="material-description">Open a local file. It stays on this device unless you let the study helper read it.</p><label class="file-button" id="local-file-label" for="material-input">Choose local file</label><input id="material-input" type="file" accept=".pdf,.txt,.md,.html,.htm" /><div class="search-row"><input id="study-search" type="search" placeholder="Paste an approved URL or search by keyword" aria-label="Open an approved URL or search by keyword" /><button class="file-button" id="study-search-button" type="button">Open / Search</button></div><p id="url-status" class="url-status" role="status"></p><pre id="text-material" class="text-material hidden"></pre><iframe id="pdf-material" class="pdf-material hidden" title="Local PDF study material"></iframe><div id="web-materials" class="web-materials"></div></div>
         <p class="session-help" id="session-help">Keep your face visible to the camera. Natural movement is okay.</p><p class="signal-detail" id="signal-detail" aria-live="polite">Waiting for local camera signal.</p>
       </section>
 
@@ -83,6 +84,58 @@
     <dialog class="scene-dialog" id="scene-dialog" aria-labelledby="scene-title">
       <div class="scene-dialog-head"><h2 id="scene-title">Choose your scene</h2><button class="primary-button" id="scene-close" type="button">Done</button></div>
       <div class="scene-grid" id="scene-grid"></div>
+    </dialog>
+    <button class="helper-button" id="helper-button" type="button" aria-expanded="false" aria-controls="helper" aria-label="Open the study helper" title="Study helper" hidden><canvas id="helper-face" data-size="56" aria-hidden="true"></canvas><span></span></button>
+    <aside class="helper" id="helper" aria-labelledby="helper-title" hidden>
+      <div class="helper-art"><canvas id="helper-strip" aria-hidden="true" hidden></canvas></div>
+      <header class="helper-head">
+        <canvas class="helper-avatar" id="helper-avatar" data-size="52" aria-hidden="true"></canvas>
+        <div class="helper-tools"><button id="helper-back" type="button" aria-label="Back to chat" hidden></button><button id="helper-settings-button" type="button" aria-label="Helper settings"></button><button id="helper-close" type="button" aria-label="Close helper"></button></div>
+        <h2 id="helper-title">Study helper</h2>
+        <p id="helper-goal"></p>
+        <button class="helper-step" id="helper-step" type="button" hidden></button>
+      </header>
+      <section class="call" id="call" aria-label="Voice call" hidden>
+        <button class="call-pip" id="call-pip-button" type="button" aria-label="Interrupt Pip"><i id="call-ring"></i><canvas id="call-pip" data-size="128"></canvas></button>
+        <div><p class="call-state" id="call-state" role="status"></p><p id="call-hint"></p><div class="call-buttons"><button class="helper-quiet" id="call-mute" type="button" aria-pressed="false">Mute</button><button class="call-end" id="call-end" type="button">End call</button></div></div>
+      </section>
+      <div class="helper-chat" id="helper-chat">
+        <div class="helper-log" id="helper-log" role="log" aria-live="polite" tabindex="0" aria-label="Conversation">
+          <div class="helper-empty" id="helper-empty">
+            <h3 id="helper-hello">Where shall we start?</h3>
+            <button class="helper-big" id="helper-suggest-map" type="button" data-ask="Draw me a roadmap for my goal"><span><strong>Draw my roadmap</strong>Break the goal into steps that fit this session.</span></button>
+            <div class="helper-small"><button type="button" data-ask="Explain the main idea of my goal simply">Explain the main idea</button><button type="button" data-ask="Make me a short video lesson about my goal">Make a video lesson</button><button type="button" data-ask="Quiz me on my goal, one question at a time">Quiz me</button></div>
+          </div>
+        </div>
+        <div class="helper-compose" id="helper-compose">
+          <label class="visually-hidden" for="helper-input">Ask the study helper</label>
+          <textarea id="helper-input" rows="1" maxlength="4000" placeholder="Ask anything about your goal"></textarea>
+          <button class="helper-call" id="helper-call" type="button" aria-label="Start a voice call"></button>
+          <button class="helper-send" id="helper-send" type="button" aria-label="Send"></button>
+        </div>
+        <p class="helper-foot"><span id="helper-mode"></span> <button id="helper-connect-link" type="button">Connect AI</button></p>
+      </div>
+      <div class="helper-settings" id="helper-settings" hidden>
+        <form id="key-form">
+          <h3>Connect the AI</h3>
+          <p>Create an API key at platform.claude.com, then paste it here. It is a separate, pay-as-you-go account.</p>
+          <label for="helper-key">API key</label>
+          <input id="helper-key" type="password" autocomplete="off" spellcheck="false" />
+          <p class="helper-problem" id="key-problem" role="status"></p>
+          <button class="helper-primary" id="key-save" type="submit">Connect</button>
+          <p>Windows encrypts the key on this computer, and Focus never shows it again.</p>
+        </form>
+        <section id="helper-connected" hidden><h3>The AI is connected</h3><p>Disconnecting deletes the key from this computer.</p><button class="helper-quiet" id="helper-disconnect" type="button">Disconnect</button></section>
+        <section><label for="helper-limit">Most to spend each month, in US dollars</label><input id="helper-limit" type="number" min="1" max="100" step="1" /><p class="helper-problem" id="limit-problem" role="status"></p></section>
+        <section><label for="helper-voice">Voice for calls and lessons</label><select id="helper-voice"></select></section>
+        <section><h3>What is sent</h3><p>Your goal, messages, roadmap progress and any page or file you let Pip read go to Anthropic, which usually keeps them for 30 days. Your camera and the sound of your voice never leave this computer.</p></section>
+      </div>
+    </aside>
+    <dialog class="lesson" id="lesson" aria-labelledby="lesson-title">
+      <header><h2 id="lesson-title"></h2><button id="lesson-close" type="button" aria-label="Close lesson"></button></header>
+      <div class="lesson-stage" id="lesson-stage"></div>
+      <footer><canvas id="lesson-pip" data-size="150" aria-hidden="true"></canvas><p id="lesson-words"></p>
+        <div class="lesson-controls"><button id="lesson-back" type="button" aria-label="Previous part"></button><button class="lesson-play" id="lesson-play" type="button"></button><button id="lesson-next" type="button" aria-label="Next part"></button><div class="lesson-dots" id="lesson-dots"></div></div></footer>
     </dialog>
     <script type="module" src="src/ui/app.js"></script>
   </body>

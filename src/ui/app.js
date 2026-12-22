@@ -1,7 +1,9 @@
 import { createCompanion, mountScene } from './companion.js';
 import { createScenePicker } from './scene-picker.js';
 import { WORLDS } from './worlds/index.js';
-import { createStage, paintPreview } from './worlds/stage.js';
+import { createStage, paintPreview, paintStrip } from './worlds/stage.js';
+import { createHelper } from './helper.js';
+import { createTabHelper } from './tab-helper.js';
 import { createTimer, TimerState } from '../session/timer-state-machine.js';
 import { createSessionSummaryStore } from '../persistence/session-summary-store.js';
 import { createSettingsStore } from '../persistence/settings-store.js';
@@ -137,7 +139,7 @@ function saveResumeDraft() {
   const snapshot = timer.tick();
   if (snapshot.remainingSeconds <= 0 || snapshot.state === TimerState.COMPLETED) { window.localStorage.removeItem('focus.resume'); return; }
   const tabs = browserTabs.map((tab) => ({ url: tab.view.getURL?.() || '', label: tab.button.querySelector('span')?.textContent || 'Study tab' })).filter((tab) => isAllowedUrl(tab.url, allowedDomains));
-  window.localStorage.setItem('focus.resume', JSON.stringify({ remainingSeconds: snapshot.remainingSeconds, gracePeriodSeconds: Number($('grace-select').value), cameraMode: !manualMode, tabs }));
+  window.localStorage.setItem('focus.resume', JSON.stringify({ remainingSeconds: snapshot.remainingSeconds, objective: sessionObjective, gracePeriodSeconds: Number($('grace-select').value), cameraMode: !manualMode, tabs }));
 }
 
 function render(snapshot) {
@@ -191,7 +193,7 @@ function endSession() {
   const planned = plannedSeconds;
   const { remainingSeconds: remaining, pausedSeconds } = summary;
   const tabs = browserTabs.map((tab) => ({ url: tab.view.getURL?.() || '', label: tab.button.querySelector('span')?.textContent || 'Study tab' })).filter((tab) => isAllowedUrl(tab.url, allowedDomains));
-  if (remaining > 0) window.localStorage.setItem('focus.resume', JSON.stringify({ remainingSeconds: remaining, gracePeriodSeconds: Number($('grace-select').value), cameraMode: !manualMode, tabs }));
+  if (remaining > 0) window.localStorage.setItem('focus.resume', JSON.stringify({ remainingSeconds: remaining, objective: sessionObjective, gracePeriodSeconds: Number($('grace-select').value), cameraMode: !manualMode, tabs }));
   else window.localStorage.removeItem('focus.resume');
   sessionObjective = $('objective-input').value.trim();
   store.save({ plannedSeconds: planned, focusedSeconds: Math.max(0, planned - remaining), pausedSeconds, completedAt: new Date().toISOString(), objective: sessionObjective });
@@ -201,8 +203,29 @@ function endSession() {
   $('recall-input').value = '';
   $('confidence-select').value = '2';
   $('check-status').textContent = '';
-  sessionView.classList.add('hidden'); summaryView.classList.remove('hidden'); updateResumeButton(); scenes.pause(false);
+  sessionView.classList.add('hidden'); summaryView.classList.remove('hidden'); updateResumeButton(); scenes.pause(false); helper?.end();
 }
+
+// The helper may open pages in the study tabs. If all three are taken, it reuses the web tab in front.
+const studyTabs = {
+  active: () => browserTabs.find((tab) => tab.id === activeTabId)?.view,
+  open(url, label) {
+    if (browserTabs.length >= 3) {
+      const tab = browserTabs.find((item) => item.id === activeTabId && item.view.tagName === 'WEBVIEW') ?? browserTabs.find((item) => item.view.tagName === 'WEBVIEW');
+      if (!tab) return undefined;
+      tab.view.src = url; tab.button.querySelector('span').textContent = label; setTabActive(tab.id); return tab.view;
+    }
+    return openInActiveTab(url, label) ? studyTabs.active() : undefined;
+  },
+};
+let helper;
+if (window.focusPlatform?.assistant) {
+  const tabHelper = createTabHelper({ tabs: studyTabs, isAllowed: (url) => isAllowedUrl(url, allowedDomains), confirm: () => helper.confirmTabs() });
+  helper = createHelper({ doc: document, platform: window.focusPlatform, storage: window.localStorage, paintStrip, tabHelper });
+  scenes.watch((world) => helper.scene(world));
+}
+const showHelper = () => helper?.show(Boolean(timer) && materialSurface.classList.contains('material-expanded'));
+const beginHelper = () => { helper?.begin({ goal: sessionObjective, minutes: plannedSeconds / 60 }); showHelper(); };
 
 window.addEventListener('beforeunload', saveResumeDraft);
 
@@ -219,7 +242,7 @@ $('start-button').addEventListener('click', async () => {
   manualMode = !cameraMode;
   readingLike = false;
   if (cameraMode && !cameraAvailable) timer.lookAway();
-  setupView.classList.add('hidden'); sessionView.classList.remove('hidden'); render(timer.snapshot()); companion.start();
+  setupView.classList.add('hidden'); sessionView.classList.remove('hidden'); render(timer.snapshot()); companion.start(); beginHelper();
 });
 $('resume-session-button').addEventListener('click', async () => {
   const saved = getResumeState();
@@ -232,8 +255,9 @@ $('resume-session-button').addEventListener('click', async () => {
   timer = createTimer({ durationSeconds: saved.remainingSeconds, gracePeriodSeconds: Number($('grace-select').value) });
   timer.start(); plannedSeconds = saved.remainingSeconds; manualMode = !cameraMode; readingLike = false;
   if (cameraMode && !cameraAvailable) timer.lookAway();
+  sessionObjective = String(saved.objective ?? '').slice(0, 140); $('objective-input').value = sessionObjective;
   for (const tab of saved.tabs || []) createBrowserTab(tab.url, tab.label);
-  setupView.classList.add('hidden'); summaryView.classList.add('hidden'); sessionView.classList.remove('hidden'); render(timer.snapshot()); companion.start();
+  setupView.classList.add('hidden'); summaryView.classList.add('hidden'); sessionView.classList.remove('hidden'); render(timer.snapshot()); companion.start(); beginHelper();
 });
 $('camera-off-button').addEventListener('click', () => {
   if (!timer || manualMode) return;
@@ -251,7 +275,7 @@ $('kiosk-button').addEventListener('click', async () => {
   $('end-button').classList.toggle('hidden', focusModeEnabled);
 });
 $('end-button').addEventListener('click', endSession);
-$('new-session-button').addEventListener('click', () => { window.localStorage.removeItem('focus.resume'); clearBrowserTabs(); $('material-title').textContent = 'Choose your study material'; $('material-description').textContent = 'Open a local file. It stays on this device and is never uploaded.'; $('material-expand-button').classList.add('hidden'); materialSurface.classList.remove('material-loaded', 'material-expanded'); $('text-material').textContent = ''; $('text-material').classList.add('hidden'); $('pdf-material').src = ''; $('pdf-material').classList.add('hidden'); summaryView.classList.add('hidden'); setupView.classList.remove('hidden'); });
+$('new-session-button').addEventListener('click', () => { window.localStorage.removeItem('focus.resume'); clearBrowserTabs(); $('material-title').textContent = 'Choose your study material'; $('material-description').textContent = 'Open a local file. It stays on this device unless you let the study helper read it.'; $('material-expand-button').classList.add('hidden'); materialSurface.classList.remove('material-loaded', 'material-expanded'); $('text-material').textContent = ''; $('text-material').classList.add('hidden'); $('pdf-material').src = ''; $('pdf-material').classList.add('hidden'); summaryView.classList.add('hidden'); setupView.classList.remove('hidden'); });
 $('save-check-button').addEventListener('click', () => {
   const summaries = store.read();
   const latest = summaries.at(-1);
@@ -261,7 +285,7 @@ $('save-check-button').addEventListener('click', () => {
   window.localStorage.setItem('focus.session-summaries', JSON.stringify(summaries));
   $('check-status').textContent = 'Learning check saved locally.';
 });
-$('clear-data-button').addEventListener('click', () => { store.clear(); settingsStore.clear(); scenes.reset(); allowedDomains = [...DEFAULT_EDUCATIONAL_DOMAINS]; $('history-list').textContent = 'Local history cleared.'; renderDomainList(); });
+$('clear-data-button').addEventListener('click', () => { store.clear(); settingsStore.clear(); scenes.reset(); helper?.forget(); allowedDomains = [...DEFAULT_EDUCATIONAL_DOMAINS]; $('history-list').textContent = 'Local history cleared.'; renderDomainList(); });
 $('add-domain-button').addEventListener('click', () => {
   const value = $('domain-input').value.trim().toLowerCase().replace(/^www\./, '').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(value)) { $('domain-list').textContent = 'Enter a valid domain such as example.edu.'; return; }
@@ -280,7 +304,7 @@ $('material-input').addEventListener('change', (event) => {
   $('text-material').classList.add('hidden'); $('pdf-material').classList.add('hidden');
   const kind = materialKind(file.name);
   if (kind === 'text') readLocalText(file).then((text) => { $('text-material').textContent = text; $('text-material').classList.remove('hidden'); createLocalMaterialTab(file.name, $('text-material')); });
-  if (kind === 'pdf') { $('pdf-material').src = URL.createObjectURL(file); $('pdf-material').classList.remove('hidden'); createLocalMaterialTab(file.name, $('pdf-material')); }
+  if (kind === 'pdf') { $('pdf-material').src = URL.createObjectURL(file); $('pdf-material').studyFile = file; $('pdf-material').classList.remove('hidden'); createLocalMaterialTab(file.name, $('pdf-material')); }
   showLoadedMaterial();
   event.target.value = '';
 });
@@ -310,5 +334,6 @@ document.addEventListener('visibilitychange', () => setWindowHidden(document.hid
 $('material-expand-button').addEventListener('click', () => {
   const expanded = materialSurface.classList.toggle('material-expanded');
   $('material-expand-button').textContent = expanded ? 'Return to session' : 'Expand material';
+  showHelper();
 });
 window.setInterval(() => { if (!timer || windowHidden) return; const snapshot = timer.tick(); render(snapshot); const paused = snapshot.state === TimerState.PAUSED; companion.progress(plannedSeconds - snapshot.remainingSeconds, paused); scenes.pause(paused); if (snapshot.state === TimerState.COMPLETED) endSession(); }, 1000);

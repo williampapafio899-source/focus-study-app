@@ -22,9 +22,9 @@ function guardWebContents(contents, { partition, isAllowed }) {
 }
 
 function restrictPermissions(appSession, studySession) {
-  // Only the app's own window may use the camera (video only). Study websites get nothing.
+  // Only the app's own page may use the camera, or the microphone during a voice call. Study websites get nothing.
   appSession.setPermissionRequestHandler((contents, permission, callback, details) => {
-    callback(permission === 'media' && contents.getType() === 'window' && !details.mediaTypes?.includes('audio'));
+    callback(permission === 'media' && contents.getType() === 'window' && details.isMainFrame === true);
   });
   studySession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   studySession.setPermissionCheckHandler(() => false);

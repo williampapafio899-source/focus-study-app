@@ -1,7 +1,9 @@
-const { app, BrowserWindow, session, ipcMain } = require('electron');
+const { app, BrowserWindow, session, ipcMain, safeStorage } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { guardWebContents, restrictPermissions } = require('./guard.cjs');
+const { createAssistant } = require('./assistant.cjs');
+const { createSpeech } = require('./speech.cjs');
 
 const STUDY_PARTITION = 'persist:focus-education';
 let allowlist;
@@ -52,9 +54,36 @@ ipcMain.on('focus:set-domains', (_event, domains) => {
   if (Array.isArray(domains)) extraDomains = domains.filter((domain) => /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(domain)).slice(0, 30);
 });
 
+// Only Focus's own window may talk to the study helper. Study websites and embedded pages are refused.
+function connectAssistant() {
+  const assistant = createAssistant({ file: path.join(app.getPath('userData'), 'assistant.json'), safeStorage });
+  const speech = createSpeech();
+  const actions = {
+    'prepare-speech': () => speech.prepare(),
+    'warm-speech': () => speech.warm(),
+    hear: (_sender, sound) => speech.hear(sound),
+    'end-speech': () => speech.close(),
+    status: () => assistant.status(),
+    connect: (_sender, key) => assistant.connect(key),
+    disconnect: () => assistant.disconnect(),
+    limit: (_sender, value) => assistant.setLimit(value),
+    begin: (_sender, details) => assistant.begin(details),
+    stop: () => assistant.stop(),
+    'stop-lesson': () => assistant.stopLesson(),
+    tab: (_sender, answer) => assistant.answerTab(answer),
+    send: (sender, message) => assistant.send(message, (event) => { if (!sender.isDestroyed()) sender.send('focus:assistant-event', event); }),
+  };
+  ipcMain.handle('focus:assistant', (event, action, value) => {
+    const own = event.sender.getType() === 'window' && event.senderFrame === event.sender.mainFrame;
+    if (!own || !Object.hasOwn(actions, action)) throw new Error('Not allowed');
+    return actions[action](event.sender, value);
+  });
+}
+
 app.whenReady().then(async () => {
   allowlist = await import(pathToFileURL(path.join(__dirname, '..', 'src', 'security', 'allowlist.js')).href);
   restrictPermissions(session.defaultSession, session.fromPartition(STUDY_PARTITION));
+  connectAssistant();
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });

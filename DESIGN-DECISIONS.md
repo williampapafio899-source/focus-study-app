@@ -58,3 +58,17 @@ The learner can pick from 20 mood scenes, the original study friends, or no scen
 - Each scene has its own place, palette, and movement, and an animal who studies too and naps when the timer pauses.
 - Performance limit (`LIMIT` in `src/ui/worlds/stage.js`): 20 frames a second at most, and drawing may use at most a fifth of the app's main thread. A scene that breaks the limit slows itself down.
 - Scenes are drawn in code. They load no image files and use no network.
+
+## Study helper
+
+Requested by the product owner. It answers questions, draws a roadmap, makes narrated lessons, helps inside study tabs, and holds voice calls.
+
+- It appears only while study material fills the screen: a small round icon at the bottom right that opens the panel when clicked. The normal session screen shows only the scene.
+- The panel's header is a strip of the learner's chosen scene, and Pip, the animal friend, is its face. Radii: panel 24px, cards 16px, controls 11px.
+- Off by default. Without an AI account it gives clearly labelled sample answers and uses no internet.
+- The key is encrypted by Windows and is only ever read in the main process. `electron/assistant.cjs` is the only file that uses the internet; `npm run verify:offline` checks this.
+- Sent to the AI: the goal, messages, roadmap progress, and pages or files the learner allows. Never sent: camera data or voice recordings.
+- It asks before using study tabs. It can open approved sites, read, scroll and highlight. It cannot click, type, sign in or submit.
+- Every reply is counted against a monthly limit that the learner sets.
+- Speech is recognised on the device with Whisper base. Replies are read aloud with Windows voices.
+- Lessons are scenes that Focus draws itself, so the first can play while the rest are being written.

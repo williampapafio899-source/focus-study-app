@@ -4,7 +4,7 @@
 
 Focus is an offline-first Windows desktop application that helps learners complete genuine study sessions by combining a distraction-reduced study environment, a countdown timer, and local camera-based presence detection.
 
-During a session, the application uses the device's standard RGB camera and on-device computer vision to determine whether the learner is looking toward the screen. The timer counts down while the learner is present and pauses when they look away for a configurable grace period. No camera frames, gaze data, session data, or personal information leave the device.
+During a session, the application uses the device's standard RGB camera and on-device computer vision to determine whether the learner is looking toward the screen. The timer counts down while the learner is present and pauses when they look away for a configurable grace period. No camera frames, gaze data, or session history leave the device. The one exception to working offline is the optional study helper: when the learner connects their own AI account, their goal, messages, and any page or file they let it read are sent to the AI.
 
 ## Product promise
 

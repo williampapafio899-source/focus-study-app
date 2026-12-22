@@ -42,7 +42,7 @@ button:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
 
 /* Focus workspace: calm controls, clear hierarchy, readable study canvas. */
-:root { --ink: #17212b; --muted: #66717d; --paper: #ffffff; --canvas: #eef2f5; --line: #d8e0e6; --accent: #2d7a68; --accent-soft: #e3f2ed; }
+:root { --ink: #17212b; --muted: #66717d; --paper: #ffffff; --canvas: #eef2f5; --line: #d8e0e6; --accent: #2d7a68; --accent-soft: #e3f2ed; --accent-deep: #1f5a4c; --on-accent: #ffffff; --danger: #a33a32; --danger-soft: #fbeae8; --radius-panel: 24px; --radius-card: 16px; --radius-control: 11px; }
 body { color: var(--ink); background: radial-gradient(circle at top left, #f8fbfa 0, var(--canvas) 55%, #e7edf0 100%); }
 .app-shell { width: min(1180px, calc(100% - 48px)); padding: 22px 0 42px; }
 .topbar { padding: 10px 4px 18px; }

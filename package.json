@@ -7,15 +7,18 @@
   "main": "electron/main.cjs",
   "scripts": {
     "test": "node --test",
-    "check": "node --check electron/main.cjs && node --check electron/guard.cjs && node --check electron/preload.cjs && node --check src/session/timer-state-machine.js && node --check src/ui/app.js && node --check src/ui/companion.js && node --check src/ui/scene-art.js && node --check src/ui/scene-picker.js && node --check src/ui/worlds/kit.js && node --check src/ui/worlds/stage.js && node --check src/ui/worlds/index.js && node --check src/ui/worlds/worlds-a.js && node --check src/ui/worlds/worlds-b.js && node --check src/ui/worlds/worlds-c.js && node --check src/ui/worlds/worlds-d.js && node --check src/materials/material-loader.js && node --check src/security/allowlist.js && node --check src/vision/focus-estimator.js && node --check src/vision/gaze-estimator.js && node --check src/vision/gaze-calibration.js && node --check src/vision/mediapipe-face-presence.js && node --check src/persistence/session-summary-store.js && node --check src/persistence/settings-store.js",
+    "check": "node --check electron/main.cjs && node --check electron/guard.cjs && node --check electron/preload.cjs && node --check src/session/timer-state-machine.js && node --check src/ui/app.js && node --check src/ui/companion.js && node --check src/ui/scene-art.js && node --check src/ui/scene-picker.js && node --check src/ui/worlds/kit.js && node --check src/ui/worlds/stage.js && node --check src/ui/worlds/index.js && node --check src/ui/worlds/worlds-a.js && node --check src/ui/worlds/worlds-b.js && node --check src/ui/worlds/worlds-c.js && node --check src/ui/worlds/worlds-d.js && node --check src/materials/material-loader.js && node --check src/security/allowlist.js && node --check src/vision/focus-estimator.js && node --check src/vision/gaze-estimator.js && node --check src/vision/gaze-calibration.js && node --check src/vision/mediapipe-face-presence.js && node --check src/persistence/session-summary-store.js && node --check src/persistence/settings-store.js && node --check electron/assistant.cjs && node --check electron/lesson.cjs && node --check electron/practice.cjs && node --check electron/speech.cjs && node --check electron/speech-worker.cjs && node --check src/assistant/format.js && node --check src/assistant/listener.js && node --check src/ui/helper.js && node --check src/ui/icons.js && node --check src/ui/lesson-player.js && node --check src/ui/mascot.js && node --check src/ui/roadmap.js && node --check src/ui/tab-helper.js && node --check src/ui/voice.js && node --check scripts/get-speech-model.js",
     "verify:offline": "node scripts/verify-offline.js",
     "start": "electron .",
     "build:win": "electron-builder --win dir",
     "verify:desktop": "node scripts/verify-desktop.js",
-    "verify:accessibility": "node scripts/verify-accessibility.js"
-    ,"verify:all": "node scripts/verify-all.js"
+    "verify:accessibility": "node scripts/verify-accessibility.js",
+    "verify:all": "node scripts/verify-all.js",
+    "get:speech": "node scripts/get-speech-model.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.24.0",
+    "@huggingface/transformers": "^4.3.2",
     "@mediapipe/tasks-vision": "^1.2.2"
   },
   "devDependencies": {
@@ -25,8 +28,31 @@
   "build": {
     "appId": "app.focus.study",
     "productName": "Focus",
-    "files": ["index.html", "styles.css", "src/**/*", "models/face_landmarker.task", "electron/**/*", "kiosk/**/*", "node_modules/@mediapipe/tasks-vision/**/*"],
-    "win": { "target": "dir" },
-    "directories": { "output": "dist" }
+    "files": [
+      "index.html",
+      "styles.css",
+      "src/**/*",
+      "models/face_landmarker.task",
+      "models/whisper-base/**/*",
+      "electron/**/*",
+      "kiosk/**/*",
+      "node_modules/**/*",
+      "!models/**/*.part",
+      "!node_modules/onnxruntime-node/bin/napi-v6/{darwin,linux}/**",
+      "!node_modules/onnxruntime-node/bin/napi-v6/win32/arm64/**",
+      "!node_modules/onnxruntime-web/**"
+    ],
+    "win": {
+      "target": "dir"
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "asarUnpack": [
+      "models/whisper-base/**",
+      "node_modules/onnxruntime-node/**",
+      "node_modules/@img/**",
+      "node_modules/sharp/**"
+    ]
   }
 }

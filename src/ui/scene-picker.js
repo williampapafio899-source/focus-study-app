@@ -15,7 +15,7 @@ export function createScenePicker({ doc, worlds, stage, storage, paintPreview })
   const grid = doc.getElementById('scene-grid');
   const bubble = doc.getElementById('cat-bubble');
   const choices = new Map();
-  let current;
+  let current; let onChange = () => {};
 
   function apply(id) {
     current = id;
@@ -26,6 +26,7 @@ export function createScenePicker({ doc, worlds, stage, storage, paintPreview })
     if (id === FRIENDS) doc.getElementById('friends-left').prepend(bubble); else doc.querySelector('.timer-wrap').append(bubble);
     stage.show(world);
     for (const [key, button] of choices) button.setAttribute('aria-pressed', String(key === id));
+    onChange(world);
   }
 
   function addChoice(id, name, paint) {
@@ -59,5 +60,5 @@ export function createScenePicker({ doc, worlds, stage, storage, paintPreview })
   dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
   apply(savedScene(storage, worlds));
 
-  return { pause: (value) => stage.pause(value), reset() { storage.removeItem(SCENE_KEY); storage.removeItem(OLD_KEY); apply(savedScene(storage, worlds)); } };
+  return { watch(callback) { onChange = callback; callback(worlds.find((w) => w.id === current) ?? null); }, pause: (value) => stage.pause(value), reset() { storage.removeItem(SCENE_KEY); storage.removeItem(OLD_KEY); apply(savedScene(storage, worlds)); } };
 }

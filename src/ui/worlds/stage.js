@@ -28,6 +28,17 @@ export function paintPreview(world, el, width) {
   c.scale(v.px, v.px); c.fillStyle = '#fbfcfd'; c.beginPath(); c.roundRect(256, 372, 1024, 500, 26); c.fill();
 }
 
+// Scenes whose animals sit high up are moved down so their faces stay in the strip.
+const LOWER = { train: 44, koi: 30, orbit: 22, beacon: 12, isles: 14, market: 14 };
+
+// A wide strip of the scene for the study helper: the two detailed side panels, brought together.
+export function paintStrip(world, el, width, height) {
+  const px = Math.min(devicePixelRatio || 1, 1.5); const v = measure(520, 780, 260, 1); const zoom = width / v.W; v.px = zoom * px;
+  const layers = [canvas(1, 1), canvas(1, 1), canvas(1, 1)]; const { live, state } = paintAll(world, v, layers); world.live(live, v, 7.3, state);
+  el.width = Math.round(width * px); el.height = Math.round(height * px); const c = el.getContext('2d');
+  const down = (LOWER[world.id] ?? 0) * px; layers.forEach((l) => c.drawImage(l, 0, el.height - l.height + down)); layers.forEach((l) => { l.width = 1; l.height = 1; });
+}
+
 export function createStage(doc, { still = matchMedia('(prefers-reduced-motion: reduce)') } = {}) {
   const root = doc.createElement('div'); root.className = 'world-stage'; root.setAttribute('aria-hidden', 'true');
   const layers = [0, 1, 2].map(() => doc.createElement('canvas')); root.append(...layers); doc.body.prepend(root);
