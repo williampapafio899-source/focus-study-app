@@ -23,3 +23,9 @@ test('allows Google search pages but not general Google browsing', () => {
   assert.equal(isAllowedUrl('https://www.google.com/'), false);
   assert.equal(isAllowedUrl('https://www.google.com/maps'), false);
 });
+
+test('rejects Google redirect links and other Google properties', () => {
+  assert.equal(isAllowedUrl('https://www.google.com/url?q=https://youtube.com'), false);
+  assert.equal(isAllowedUrl('https://sites.google.com/view/games?q=1'), false);
+  assert.equal(isAllowedUrl('https://www.google.com/search?q=subnetting'), true);
+});

@@ -4,7 +4,7 @@ import { createSettingsStore } from '../persistence/settings-store.js';
 import { startPresenceMonitor } from '../vision/mediapipe-face-presence.js';
 import { materialKind, readLocalText } from '../materials/material-loader.js';
 import { createReadingSignal } from '../vision/gaze-estimator.js';
-import { DEFAULT_EDUCATIONAL_DOMAINS, isAllowedUrl, navigationDecision } from '../security/allowlist.js';
+import { DEFAULT_EDUCATIONAL_DOMAINS, isAllowedUrl } from '../security/allowlist.js';
 
 const $ = (id) => document.getElementById(id);
 const setupView = $('setup-view');
@@ -16,9 +16,7 @@ const savedSettings = settingsStore.read();
 let allowedDomains = [...DEFAULT_EDUCATIONAL_DOMAINS, ...(savedSettings.allowedDomains || [])];
 $('grace-select').value = String(savedSettings.gracePeriodSeconds);
 let timer;
-let startedAt;
-let pausedSeconds = 0;
-let lastState;
+let plannedSeconds = 0;
 let cameraStream;
 let stopPresenceMonitor;
 let cameraAvailable = false;
@@ -58,9 +56,6 @@ function createBrowserTab(url, label = 'Study tab') {
   view.className = 'web-material'; view.title = `Approved educational material: ${label}`; view.partition = 'persist:focus-education'; if (url) view.src = url;
   const tabRecord = { id, button, view, blank: !url };
   view.addEventListener('did-navigate', () => { tabRecord.blank = false; if (activeTabId === id) $('study-search').value = view.getURL(); });
-  view.addEventListener('will-navigate', (event) => { if (navigationDecision(event.url, allowedDomains) === 'block') { event.preventDefault(); $('url-status').textContent = 'Navigation blocked: destination is not approved.'; } });
-  view.addEventListener('will-redirect', (event) => { if (navigationDecision(event.url, allowedDomains) === 'block') { event.preventDefault(); $('url-status').textContent = 'Redirect blocked: destination is not approved.'; } });
-  view.addEventListener('new-window', (event) => { if (navigationDecision(event.url, allowedDomains) === 'block') { event.preventDefault(); $('url-status').textContent = 'New window blocked: destination is not approved.'; } });
   $('browser-tabs').append(button); $('web-materials').append(view);
   const plus = $('browser-tabs').querySelector('.browser-tab-add');
   if (plus) $('browser-tabs').append(plus);
@@ -129,7 +124,8 @@ function format(seconds) {
 
 function getResumeState() { try { return JSON.parse(window.localStorage.getItem('focus.resume') || 'null'); } catch { return null; } }
 function updateResumeButton() { const state = getResumeState(); $('resume-session-button').classList.toggle('hidden', !state || state.remainingSeconds <= 0); }
-function renderDomainList() { $('domain-list').textContent = allowedDomains.join('\n'); }
+function renderDomainList() { $('domain-list').textContent = allowedDomains.join('\n'); window.focusPlatform?.setAllowedDomains(allowedDomains); }
+window.focusPlatform?.onNavigationBlocked(() => { $('url-status').textContent = 'Blocked: that destination is not approved.'; });
 function saveResumeDraft() {
   if (!timer) return;
   const snapshot = timer.tick();
@@ -152,8 +148,6 @@ function render(snapshot) {
   }
   const reasons = { 'screen-facing-eyes-open': 'Face centered and eyes open.', 'eyes-closed': 'Eyes appear closed.', 'head-orientation': 'Face is not oriented toward the screen.', 'no-face': 'No face detected.', 'insufficient-landmarks': 'Camera signal is incomplete.' };
   $('signal-detail').textContent = manualMode ? 'Camera monitoring is off.' : `${reasons[focusReason] || 'Waiting for a reliable camera signal.'} No video is stored.`;
-  if (lastState && lastState !== snapshot.state && snapshot.state === TimerState.PAUSED) pausedSeconds += 1;
-  lastState = snapshot.state;
 }
 
 async function requestCamera() {
@@ -182,12 +176,14 @@ function endSession() {
   $('kiosk-button').classList.remove('hidden');
   $('camera-off-button').classList.remove('hidden');
   $('end-button').classList.remove('hidden');
-  timer?.stop();
+  if (!timer) return;
+  timer.stop();
+  const summary = timer.snapshot();
+  timer = undefined; // a session is summarised and saved exactly once
   stopPresenceMonitor?.(); stopPresenceMonitor = undefined;
   cameraStream?.getTracks().forEach((track) => track.stop());
-  const summary = timer?.snapshot();
-  const planned = Number($('duration-select').value);
-  const remaining = summary?.remainingSeconds ?? planned;
+  const planned = plannedSeconds;
+  const { remainingSeconds: remaining, pausedSeconds } = summary;
   const tabs = browserTabs.map((tab) => ({ url: tab.view.getURL?.() || '', label: tab.button.querySelector('span')?.textContent || 'Study tab' })).filter((tab) => isAllowedUrl(tab.url, allowedDomains));
   if (remaining > 0) window.localStorage.setItem('focus.resume', JSON.stringify({ remainingSeconds: remaining, gracePeriodSeconds: Number($('grace-select').value), cameraMode: !manualMode, tabs }));
   else window.localStorage.removeItem('focus.resume');
@@ -211,7 +207,7 @@ $('start-button').addEventListener('click', async () => {
   if (cameraMode) await requestCamera();
   settingsStore.save({ gracePeriodSeconds: Number($('grace-select').value), theme: 'system' });
   timer = createTimer({ durationSeconds: Number($('duration-select').value), gracePeriodSeconds: Number($('grace-select').value) });
-  timer.start(); startedAt = Date.now(); pausedSeconds = 0; lastState = null;
+  timer.start(); plannedSeconds = Number($('duration-select').value);
   sessionObjective = $('objective-input').value.trim();
   window.localStorage.removeItem('focus.resume');
   manualMode = !cameraMode;
@@ -228,7 +224,7 @@ $('resume-session-button').addEventListener('click', async () => {
   if (cameraMode) await requestCamera();
   $('grace-select').value = String(saved.gracePeriodSeconds || 3);
   timer = createTimer({ durationSeconds: saved.remainingSeconds, gracePeriodSeconds: Number($('grace-select').value) });
-  timer.start(); startedAt = Date.now(); pausedSeconds = 0; lastState = null; manualMode = !cameraMode; readingLike = false;
+  timer.start(); plannedSeconds = saved.remainingSeconds; manualMode = !cameraMode; readingLike = false;
   if (cameraMode && !cameraAvailable) timer.lookAway();
   for (const tab of saved.tabs || []) createBrowserTab(tab.url, tab.label);
   setupView.classList.add('hidden'); summaryView.classList.add('hidden'); sessionView.classList.remove('hidden'); render(timer.snapshot());
@@ -237,6 +233,7 @@ $('camera-off-button').addEventListener('click', () => {
   if (!timer || manualMode) return;
   stopPresenceMonitor?.(); stopPresenceMonitor = undefined;
   cameraStream?.getTracks().forEach((track) => track.stop()); cameraStream = undefined; cameraAvailable = false; manualMode = true;
+  timer.lookAtScreen(); // nothing else can resume a paused timer once the camera is off
   render(timer.snapshot());
 });
 $('kiosk-button').addEventListener('click', async () => {
@@ -295,11 +292,15 @@ $('study-search-button').addEventListener('click', () => {
   openInActiveTab(url, `Search: ${value.slice(0, 18)}`);
 });
 $('study-search').addEventListener('keydown', (event) => { if (event.key === 'Enter') $('study-search-button').click(); });
-window.focusPlatform?.onWindowState((state) => {
-  if (state === 'minimized') { windowHidden = true; timer?.pause(); if (timer) render(timer.snapshot()); }
-  if (state === 'restored') { windowHidden = false; if (timer) render(timer.snapshot()); }
-});
-document.addEventListener('visibilitychange', () => { if (document.hidden) { windowHidden = true; timer?.pause(); if (timer) render(timer.snapshot()); } else { windowHidden = false; } });
+function setWindowHidden(hidden) {
+  windowHidden = hidden;
+  if (!timer) return;
+  if (hidden) timer.pause();
+  else if (manualMode) timer.lookAtScreen(); // camera mode resumes from the presence monitor
+  render(timer.snapshot());
+}
+window.focusPlatform?.onWindowState((state) => setWindowHidden(state === 'minimized'));
+document.addEventListener('visibilitychange', () => setWindowHidden(document.hidden));
 $('material-expand-button').addEventListener('click', () => {
   const expanded = materialSurface.classList.toggle('material-expanded');
   $('material-expand-button').textContent = expanded ? 'Return to session' : 'Expand material';

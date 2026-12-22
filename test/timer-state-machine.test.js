@@ -59,3 +59,35 @@ test('explicit pause freezes time when the window is minimized', () => {
 test('rejects invalid durations', () => {
   assert.throws(() => createTimer({ durationSeconds: 0 }), /greater than zero/);
 });
+
+test('brief look-aways do not cost any counted time', () => {
+  let current = 0;
+  const timer = createTimer({ durationSeconds: 60, now: () => current });
+  timer.start();
+  for (let second = 0; second < 30; second += 1) {
+    current += 900; timer.lookAway(); current += 100; timer.lookAtScreen(); timer.tick();
+  }
+  assert.equal(timer.snapshot().remainingSeconds, 30);
+});
+
+test('a return after an expired grace period is not counted, even without a tick', () => {
+  const time = clock();
+  const timer = createTimer({ durationSeconds: 60, gracePeriodSeconds: 3, now: time.now });
+  timer.start();
+  timer.lookAway();
+  time.advance(20);
+  timer.lookAtScreen();
+  timer.tick();
+  assert.equal(timer.snapshot().remainingSeconds, 60);
+  assert.equal(timer.snapshot().pausedSeconds, 20);
+});
+
+test('paused time is measured in seconds and survives stop', () => {
+  const time = clock();
+  const timer = createTimer({ durationSeconds: 60, now: time.now });
+  timer.start();
+  timer.pause();
+  time.advance(45);
+  timer.stop();
+  assert.equal(timer.snapshot().pausedSeconds, 45);
+});

@@ -14,7 +14,7 @@ export function isAllowedUrl(value, domains = DEFAULT_EDUCATIONAL_DOMAINS) {
     const url = new URL(value);
     if (url.protocol !== 'https:') return false;
     const host = normalizeDomain(url.hostname);
-    if ((host === 'google.com' || host.endsWith('.google.com')) && (url.pathname === '/search' || url.searchParams.has('q'))) return true;
+    if (host === 'google.com' && url.pathname === '/search') return true;
     return domains.some((domain) => {
       const allowed = normalizeDomain(domain);
       return host === allowed || host.endsWith(`.${allowed}`);
