@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f7f7f2" />
+    <title>Focus — Study session</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="index.html" aria-label="Focus home"><span class="brand-mark">F</span> Focus</a>
+        <p class="privacy-note"><span aria-hidden="true">●</span> Processed on this device</p>
+      </header>
+
+      <section class="setup-card" id="setup-view" aria-labelledby="setup-title">
+        <p class="eyebrow">A quieter way to learn</p>
+        <h1 id="setup-title">Make time for what matters.</h1>
+        <p class="lede">Focus counts the time you are present at your screen. Camera processing stays local, and nothing is uploaded.</p>
+        <div class="setup-grid">
+          <label class="field field-wide">Today’s study objective
+            <input id="objective-input" type="text" maxlength="140" placeholder="e.g. Understand subnetting and solve three practice problems" />
+          </label>
+          <label class="field">Session length
+            <select id="duration-select">
+              <option value="180">3 minutes</option>
+              <option value="900">15 minutes</option>
+              <option value="1800" selected>30 minutes</option>
+              <option value="2700">45 minutes</option>
+              <option value="3600">60 minutes</option>
+            </select>
+          </label>
+          <label class="field">Presence mode
+            <select id="mode-select">
+              <option value="camera" selected>Screen presence (camera)</option>
+              <option value="manual">Manual timer (no camera)</option>
+            </select>
+          </label>
+          <label class="field">Look-away grace period
+            <select id="grace-select"><option value="2">2 seconds</option><option value="3" selected>3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select>
+          </label>
+        </div>
+        <button class="primary-button" id="start-button">Begin session <span aria-hidden="true">→</span></button>
+        <p class="microcopy">You can always end a session safely. Focus never records or stores camera frames.</p>
+        <details class="privacy-panel"><summary>Privacy, history, and approved sites</summary><p>Focus stores only settings and aggregate session summaries on this device. It never stores camera frames, iris landmarks, or gaze traces.</p><div class="domain-settings"><label class="field" for="domain-input">Add an approved educational domain<input id="domain-input" type="text" placeholder="example.edu" /></label><button class="text-button" id="add-domain-button" type="button">Add domain</button><div id="domain-list" class="history-list"></div></div><button class="text-button" id="clear-data-button">Clear local history and settings</button><div id="history-list" class="history-list"></div></details>
+      </section>
+
+      <section class="session-card hidden" id="session-view" aria-labelledby="session-title">
+        <div class="session-heading">
+          <div><p class="eyebrow">Study session</p><h1 id="session-title">Stay with the page.</h1></div>
+          <div class="session-actions"><button class="text-button" id="kiosk-button">Enter focus mode</button><button class="text-button" id="camera-off-button">Turn camera off</button><button class="text-button" id="end-button">End session</button></div>
+        </div>
+        <div class="timer-wrap" aria-live="polite">
+          <div class="timer" id="timer" aria-label="Time remaining">30:00</div>
+          <div class="status-pill focused" id="status-pill"><span class="status-dot" aria-hidden="true"></span><span id="status-text">Focused</span><span class="confidence-text" id="confidence-text">—</span></div>
+        </div>
+        <video id="camera-preview" class="camera-preview" autoplay muted playsinline aria-hidden="true"></video>
+        <div class="material-placeholder" tabindex="0" aria-label="Study material area"><div class="material-toolbar"><div id="browser-tabs" class="browser-tabs" role="tablist" aria-label="Study browser tabs"></div><button class="text-button hidden" id="material-expand-button" type="button">Expand material</button></div><span class="placeholder-icon" aria-hidden="true">✦</span><h2 id="material-title">Choose your study material</h2><p id="material-description">Open a local file. It stays on this device and is never uploaded.</p><label class="file-button" id="local-file-label" for="material-input">Choose local file</label><input id="material-input" type="file" accept=".pdf,.txt,.md,.html,.htm" /><div class="search-row"><input id="study-search" type="search" placeholder="Paste an approved URL or search by keyword" aria-label="Open an approved URL or search by keyword" /><button class="file-button" id="study-search-button" type="button">Open / Search</button></div><p id="url-status" class="url-status" role="status"></p><pre id="text-material" class="text-material hidden"></pre><iframe id="pdf-material" class="pdf-material hidden" title="Local PDF study material"></iframe><div id="web-materials" class="web-materials"></div></div>
+        <p class="session-help" id="session-help">Keep your face visible to the camera. Natural movement is okay.</p><p class="signal-detail" id="signal-detail" aria-live="polite">Waiting for local camera signal.</p>
+      </section>
+
+      <section class="summary-card hidden" id="summary-view" aria-labelledby="summary-title">
+        <p class="eyebrow">Session complete</p><h1 id="summary-title">You made the time.</h1>
+        <p class="lede">Your summary is saved locally on this device.</p>
+        <div class="summary-grid"><div><span>Focused time</span><strong id="focused-summary">—</strong></div><div><span>Paused time</span><strong id="paused-summary">—</strong></div></div>
+        <div class="learning-check">
+          <p class="eyebrow">Learning check</p>
+          <p id="summary-objective" class="summary-objective"></p>
+          <label class="field" for="recall-input">In one or two sentences, what did you learn?</label>
+          <textarea id="recall-input" maxlength="500" rows="4" placeholder="Write a quick recall note. It stays on this device."></textarea>
+          <label class="field" for="confidence-select">How confident do you feel?</label>
+          <select id="confidence-select"><option value="1">Still building confidence</option><option value="2" selected>Somewhat confident</option><option value="3">Confident enough to explain it</option></select>
+          <button class="text-button" id="save-check-button" type="button">Save learning check</button>
+          <p id="check-status" class="url-status" role="status"></p>
+        </div>
+        <div class="summary-actions"><button class="primary-button" id="resume-session-button">Resume session</button><button class="primary-button" id="new-session-button">Start another session</button></div>
+      </section>
+    </main>
+    <script type="module" src="src/ui/app.js"></script>
+  </body>
+</html>

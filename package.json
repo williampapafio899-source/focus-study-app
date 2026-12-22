@@ -1,0 +1,32 @@
+{
+  "name": "focus-study-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Offline-first Focus study application",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check src/session/timer-state-machine.js && node --check src/ui/app.js && node --check src/materials/material-loader.js && node --check src/security/allowlist.js && node --check src/vision/focus-estimator.js && node --check src/vision/gaze-estimator.js && node --check src/vision/gaze-calibration.js && node --check src/vision/mediapipe-face-presence.js && node --check src/persistence/session-summary-store.js && node --check src/persistence/settings-store.js",
+    "verify:offline": "node scripts/verify-offline.js",
+    "start": "electron .",
+    "build:win": "electron-builder --win dir",
+    "verify:desktop": "node scripts/verify-desktop.js",
+    "verify:accessibility": "node scripts/verify-accessibility.js"
+    ,"verify:all": "node scripts/verify-all.js"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.2.2"
+  },
+  "devDependencies": {
+    "electron": "^39.2.7",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "app.focus.study",
+    "productName": "Focus",
+    "files": ["index.html", "styles.css", "src/**/*", "models/face_landmarker.task", "electron/**/*", "kiosk/**/*", "node_modules/@mediapipe/tasks-vision/**/*"],
+    "win": { "target": "dir" },
+    "directories": { "output": "dist" }
+  }
+}

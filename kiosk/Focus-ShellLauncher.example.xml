@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Replace the executable path and account name. Apply only through an approved Windows Assigned Access/MDM process. -->
+<ShellLauncherConfiguration xmlns="http://schemas.microsoft.com/ShellLauncher/2018/Configuration" xmlns:V2="http://schemas.microsoft.com/ShellLauncher/2019/Configuration">
+  <Profiles>
+    <DefaultProfile>
+      <Shell Shell="%SystemRoot%\explorer.exe" />
+    </DefaultProfile>
+    <Profile Id="{00000000-0000-0000-0000-000000000001}" Name="Focus">
+      <Shell Shell="C:\Program Files\Focus\Focus.exe" V2:AppType="Desktop" V2:AllAppsFullScreen="true">
+        <DefaultAction Action="RestartShell" />
+      </Shell>
+    </Profile>
+  </Profiles>
+  <Configs>
+    <Config>
+      <Account Name="FOCUS_KIOSK_USER" />
+      <Profile Id="{00000000-0000-0000-0000-000000000001}" />
+    </Config>
+  </Configs>
+</ShellLauncherConfiguration>

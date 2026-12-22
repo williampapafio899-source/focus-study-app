@@ -1,0 +1,52 @@
+# Focus — Design Decisions
+
+## Product character
+
+Calm, trustworthy, focused, and quietly encouraging. The interface should feel like a dedicated study instrument rather than a surveillance dashboard or gamified productivity tool.
+
+## Visual direction
+
+- Warm near-white or deep charcoal surfaces depending on theme.
+- One high-contrast accent for active focus state, with a separate accessible warning color.
+- Large, legible timer as the primary visual anchor.
+- Low visual density during a session.
+- No feeds, badges, streak pressure, or decorative motion that competes with study material.
+
+## Core screens
+
+1. Welcome and privacy explanation.
+2. Session setup.
+3. Camera readiness check.
+4. Active study session.
+5. Paused / attention-needed state.
+6. Session summary.
+7. Settings, accessibility, and privacy controls.
+
+## Active-session layout
+
+- Main content area for the learner's study material.
+- Persistent but compact timer.
+- Small status indicator with both icon and text.
+- Pause/end controls that remain accessible.
+- Optional keyboard shortcut hints.
+
+## Interaction principles
+
+- Make the current state obvious in under one second.
+- Explain interruptions without blame: “Focus paused because the camera could not confirm screen presence.”
+- Separate “camera cannot detect” from “learner looked away.”
+- Confirm destructive session actions.
+- Keep setup short enough that it does not become another procrastination surface.
+
+## Accessibility direction
+
+- Support light and dark themes.
+- Use system font sizing where possible.
+- Maintain strong contrast and visible focus rings.
+- Provide text alternatives for all camera-state feedback.
+- Include manual mode as a first-class option, not a hidden fallback.
+
+## Motion
+
+Use only small state transitions: timer changes, status changes, and completion feedback. Respect reduced-motion preferences.
+
