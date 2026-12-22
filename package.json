@@ -7,7 +7,7 @@
   "main": "electron/main.cjs",
   "scripts": {
     "test": "node --test",
-    "check": "node --check electron/main.cjs && node --check electron/guard.cjs && node --check electron/preload.cjs && node --check src/session/timer-state-machine.js && node --check src/ui/app.js && node --check src/materials/material-loader.js && node --check src/security/allowlist.js && node --check src/vision/focus-estimator.js && node --check src/vision/gaze-estimator.js && node --check src/vision/gaze-calibration.js && node --check src/vision/mediapipe-face-presence.js && node --check src/persistence/session-summary-store.js && node --check src/persistence/settings-store.js",
+    "check": "node --check electron/main.cjs && node --check electron/guard.cjs && node --check electron/preload.cjs && node --check src/session/timer-state-machine.js && node --check src/ui/app.js && node --check src/ui/companion.js && node --check src/ui/scene-art.js && node --check src/materials/material-loader.js && node --check src/security/allowlist.js && node --check src/vision/focus-estimator.js && node --check src/vision/gaze-estimator.js && node --check src/vision/gaze-calibration.js && node --check src/vision/mediapipe-face-presence.js && node --check src/persistence/session-summary-store.js && node --check src/persistence/settings-store.js",
     "verify:offline": "node scripts/verify-offline.js",
     "start": "electron .",
     "build:win": "electron-builder --win dir",

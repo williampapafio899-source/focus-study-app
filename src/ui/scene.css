@@ -1,0 +1,85 @@
+/* Animated study scene. Decorative: never takes clicks, and all colours come from the tokens in styles.css. */
+.app-shell { position: relative; z-index: 1; }
+.side-scene { display: none; position: fixed; top: 0; bottom: 0; z-index: 0; width: calc((100vw - 1196px) / 2); overflow: hidden; pointer-events: none; contain: strict; }
+.side-scene { --w: calc((100vw - 1196px) / 2 * .92); } .side-scene .mid { top: calc(var(--w) * 1.94); height: calc(100% - var(--w) * 4.47); }
+.side-scene.left { left: 0; } .side-scene.right { right: 0; }
+.side-scene svg { position: absolute; left: 4%; width: 92%; } .side-scene .top { top: 0; height: 42%; } .side-scene .bottom { bottom: 0; height: 56%; }
+@media (min-width: 1380px) { body:has(#session-view:not(.hidden)):not(.scene-off) .side-scene { display: block; } }
+.friends { position: relative; height: 0; z-index: 2; pointer-events: none; }
+.friend-group { position: absolute; bottom: -12px; width: min(400px, calc(50% - 132px)); aspect-ratio: 420 / 190; }
+.friend-group.left { left: 8px; } .friend-group.right { right: 8px; } .friend-group svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.scene-off .friends, .friends:has(+ .material-expanded) { display: none; }
+.festive-only { display: none; } .festive .festive-only { display: inline; }
+
+.c-fur { fill: var(--scene-fur); } .c-cream { fill: var(--scene-cream); } .c-pink { fill: var(--scene-pink); } .c-bunny { fill: var(--scene-bunny); stroke: var(--scene-bunny-line); stroke-width: 1.5; }
+.c-red { fill: var(--scene-red); } .c-gold { fill: var(--scene-gold); } .c-blue { fill: var(--scene-blue); } .c-green, .c-pine { fill: var(--scene-pine); } .c-pine-mid { fill: var(--scene-pine-mid); } .c-leaf { fill: var(--scene-leaf); } .c-teal { fill: var(--accent); }
+.c-snow { fill: var(--paper); stroke: var(--line); } .c-sky { fill: var(--scene-sky); } .c-pot { fill: var(--scene-pot); } .c-pot-rim { fill: var(--scene-pot-dark); } .c-chick { fill: var(--scene-chick); } .c-orange { fill: var(--scene-orange); }
+.c-wood { fill: var(--scene-wood); } .c-wood-dark { fill: var(--scene-wood-dark); } .c-mouse { fill: var(--scene-mouse); } .c-bear, .c-owl { fill: var(--scene-owl); } .ink, .eyes-open { fill: var(--scene-ink); } .shine { fill: var(--paper); }
+.line, .fur-stripe, .page-line, .stem, .wire, .steam path, .cat-tail, .chick-leg, .chick-wing, .owl-wing, .globe-stand, .pencil, .lantern, .idea-ray, .mug-handle, .cactus-spine, .bowl-rim, .glasses { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.line { stroke: var(--scene-ink); stroke-width: 2; } .fur-stripe { stroke: var(--scene-fur-dark); stroke-width: 4; } .cat-tail { stroke: var(--scene-fur-dark); stroke-width: 15; } .glasses { stroke: var(--scene-ink); stroke-width: 2; }
+.page-line { stroke: #ffffff99; stroke-width: 2; } .page-line.dark { stroke: var(--line); } .stem { stroke: var(--scene-pine); stroke-width: 3; } .wire { stroke: var(--muted); stroke-width: 1.6; } .steam path { stroke: var(--muted); stroke-width: 2.4; }
+.paw { stroke: var(--scene-bunny-line); stroke-width: 1.5; } .blush { opacity: .55; } .mug-handle { stroke: var(--scene-blue); stroke-width: 5; } .chick-leg { stroke: var(--scene-orange); stroke-width: 2.5; } .chick-wing { stroke: var(--scene-orange); stroke-width: 2.5; } .owl-wing { stroke: var(--scene-ink); stroke-width: 2; opacity: .4; }
+.globe-stand { stroke: var(--scene-wood-dark); stroke-width: 4; } .pencil { stroke: var(--scene-gold); stroke-width: 5; } .lantern { stroke: var(--ink); stroke-width: 3; } .lantern-base { fill: var(--ink); } .lantern-glass { fill: var(--scene-gold); opacity: .3; } .flame { fill: var(--scene-orange); } .glow { fill: var(--scene-gold); opacity: .16; }
+.idea-ray { stroke: var(--scene-gold); stroke-width: 3; } .cactus-spine { stroke: var(--paper); stroke-width: 2; } .bowl { stroke: var(--paper); stroke-width: 3; } .bowl-rim { stroke: var(--paper); stroke-width: 6; } .bubble { fill: var(--paper); opacity: 0; } .yawn-mouth { fill: var(--scene-red); opacity: 0; } .zzz { fill: var(--muted); font-weight: 800; opacity: 0; } .idea { opacity: 0; transition: opacity .5s; }
+.eyes-closed { opacity: 0; }
+
+/* Constant, gentle motion */
+.friends g, .friends path, .friends ellipse, .side-scene g, .side-scene path, .side-scene circle { transform-box: fill-box; }
+.actor { transform-origin: 50% 100%; animation: breathe 4.2s ease-in-out infinite; } #friend-bunny { animation-delay: -1.6s; }
+.head { transform-origin: 50% 90%; animation: read-nod 9s ease-in-out infinite; transition: transform .6s; } #friend-bunny .head { animation-delay: -4s; }
+.eyes-open { transform-origin: 50% 50%; animation: scan 4.5s ease-in-out infinite, blink 5.3s linear infinite; } #friend-bunny .eyes-open { animation-delay: -2s, -3.1s; }
+.ear-l { transform-origin: 80% 100%; animation: twitch 7s infinite; } .ear-r { transform-origin: 20% 100%; animation: twitch 8.5s -3s infinite reverse; }
+.cat-tail { transform-origin: 0% 100%; animation: swish 5s ease-in-out infinite; } .page-turn { transform-origin: 0% 50%; animation: page 12s ease-in-out infinite; }
+.write-paw { animation: write 2.6s linear infinite; } .steam path { animation: steam 3.6s ease-in-out infinite; opacity: 0; }
+.wave-paw { transform-origin: 50% 100%; transition: transform .5s; }
+.sway { transform-origin: 50% 100%; animation: sway 6s ease-in-out infinite; } .sway.slow { animation-duration: 9s; } .vine { transform-origin: 50% 0%; animation: sway 7s ease-in-out infinite; } .hang { transform-origin: 50% 0%; animation: sway 10s ease-in-out infinite; }
+.globe-spin { animation: globe 14s linear infinite; } .flame { transform-origin: 50% 100%; animation: flicker 1.7s ease-in-out infinite; } .glow { transform-origin: 50% 50%; animation: warm 3.4s ease-in-out infinite; }
+.chick-walk { animation: walk 26s linear infinite; } .chick { transform-origin: 50% 100%; animation: hop .65s ease-in-out infinite; } .chick-head { transform-origin: 20% 90%; animation: peck 6.5s infinite; }
+.bulb:nth-of-type(3n) { animation: twinkle 3.2s ease-in-out infinite; } .star { transform-origin: 50% 50%; animation: glow 4s ease-in-out infinite; } .crane { transform-origin: 50% 50%; animation: glide 9s ease-in-out infinite; } .crane.second { animation-duration: 12s; animation-direction: reverse; } .cloud { animation: glide 16s ease-in-out infinite; }
+.balloon { transform-origin: 50% 0; animation: float 13s ease-in-out infinite; } .rider { animation: hop 3.8s ease-in-out infinite; }
+.peek { animation: peek 17s ease-in-out infinite; } .fish-swim { animation: swim 11s ease-in-out infinite; } .fish { transform-origin: 50% 50%; animation: turn 11s linear infinite; } .bubble { animation: bubble 4s ease-in infinite; }
+.owl-head { transform-origin: 50% 80%; animation: owl-look 12s ease-in-out infinite; } .owl-eyes { transform-origin: 50% 50%; animation: blink 4.7s linear infinite; }
+.drift i { position: absolute; top: -12px; width: var(--size); height: var(--size); border-radius: 50%; background: var(--scene-leaf); opacity: .45; animation: fall linear infinite; will-change: transform; } .festive .drift i { background: var(--paper); opacity: .95; box-shadow: 0 0 3px var(--scene-sky); }
+
+/* Occasional actions, triggered by companion.js */
+.act-look .eyes-open, .act-wave .eyes-open { animation: none; transform: translateY(-2px) scale(1.12); } .act-look .head { animation: none; transform: rotate(-9deg) translateY(-3px); }
+.act-wave .head { animation: none; transform: rotate(6deg) translateY(-3px); } .act-wave .wave-paw { animation: wave 2.8s ease-in-out both; }
+.act-stretch { animation: stretch 3s ease-in-out both; } .act-stretch .eyes-open, .act-yawn .eyes-open, .scene-nap .eyes-open { animation: none; opacity: 0; } .act-stretch .eyes-closed, .act-yawn .eyes-closed, .scene-nap .eyes-closed { opacity: 1; }
+.act-yawn .head { animation: none; transform: rotate(-5deg) translateY(-5px); } .act-yawn .yawn-mouth { opacity: 1; } .act-think .idea { opacity: 1; } .act-think .head { animation: none; transform: rotate(-10deg) translateY(-4px); } .act-hop { animation: happy 1.8s ease-in-out both; }
+.scene-nap .head { animation: none; transform: rotate(8deg) translateY(7px); } .scene-nap .zzz { opacity: 1; } .scene-nap .zzz text { animation: zzz 3s ease-in-out infinite; } .scene-nap .write-paw, .scene-nap .page-turn { animation: none; }
+
+.cat-bubble { position: absolute; left: 47%; bottom: 74%; margin: 0; padding: 7px 12px; width: max-content; max-width: 180px; background: var(--paper); border: 1px solid var(--line); border-radius: 14px 14px 14px 4px; color: var(--ink); font-size: .8rem; line-height: 1.35; box-shadow: 0 6px 18px #17212b14; opacity: 0; transition: opacity .6s; }
+.cat-bubble.visible { opacity: 1; } .scene-nap .cat-bubble { opacity: 0; }
+@media (max-width: 1100px) { .cat-bubble { left: 0; bottom: 102%; } }
+
+@keyframes breathe { 50% { transform: scale(1.012, 1.025); } }
+@keyframes read-nod { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(3deg) translateY(2px); } }
+@keyframes scan { 0%, 100% { translate: -2.5px 2px; } 70% { translate: 3px 2px; } }
+@keyframes blink { 0%, 94%, 100% { scale: 1 1; } 97% { scale: 1 .08; } }
+@keyframes twitch { 0%, 88%, 100% { transform: rotate(0); } 91%, 96% { transform: rotate(-9deg); } 94% { transform: rotate(5deg); } }
+@keyframes swish { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(13deg); } }
+@keyframes page { 0%, 78% { transform: scaleX(1); } 90%, 96% { transform: scaleX(-1); opacity: 1; } 97%, 99% { transform: scaleX(-1); opacity: 0; } 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes write { 0% { transform: translate(0, 0); } 20% { transform: translate(7px, -2px); } 40% { transform: translate(12px, 1px); } 60% { transform: translate(18px, -2px); } 80% { transform: translate(24px, 0); } }
+@keyframes steam { 0% { opacity: 0; transform: translateY(5px); } 45% { opacity: .55; } 100% { opacity: 0; transform: translateY(-10px); } }
+@keyframes sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2.5deg); } }
+@keyframes globe { to { transform: translateX(-60px); } }
+@keyframes flicker { 0%, 100% { transform: scale(1); } 30% { transform: scale(.88, 1.12); } 65% { transform: scale(1.08, .92); } }
+@keyframes glow { 50% { transform: scale(1.12); opacity: .75; } }
+@keyframes warm { 50% { transform: scale(1.18); opacity: .28; } }
+@keyframes glide { 0%, 100% { transform: translate(-12px, 6px) rotate(-5deg); } 50% { transform: translate(16px, -8px) rotate(6deg); } }
+@keyframes walk { 0%, 8% { transform: translateX(0); } 42% { transform: translateX(100px); } 43%, 50% { transform: translateX(100px) scaleX(-1); } 90% { transform: translateX(0) scaleX(-1); } 91%, 100% { transform: translateX(0); } }
+@keyframes hop { 50% { transform: translateY(-3px); } }
+@keyframes peck { 0%, 74%, 100% { transform: rotate(0); } 79%, 87% { transform: rotate(38deg); } 83% { transform: rotate(8deg); } }
+@keyframes twinkle { 50% { opacity: .4; } }
+@keyframes float { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(46px) rotate(4deg); } }
+@keyframes peek { 0%, 55%, 100% { transform: translateY(50px); } 64%, 86% { transform: translateY(0); } 74% { transform: translateY(0) rotate(7deg); } }
+@keyframes swim { 0%, 100% { transform: translate(-14px, 4px); } 50% { transform: translate(18px, -6px); } }
+@keyframes turn { 0%, 48% { transform: scaleX(1); } 52%, 98% { transform: scaleX(-1); } }
+@keyframes bubble { 0% { opacity: 0; transform: translateY(0); } 25% { opacity: .9; } 100% { opacity: 0; transform: translateY(-30px); } }
+@keyframes owl-look { 0%, 20%, 100% { transform: rotate(0); } 30%, 50% { transform: rotate(-16deg); } 62%, 84% { transform: rotate(16deg); } }
+@keyframes fall { to { transform: translate(18px, 105vh); } }
+@keyframes wave { 0%, 100% { transform: none; } 20%, 60% { transform: translateY(-46px) rotate(26deg); } 40%, 80% { transform: translateY(-46px) rotate(-14deg); } }
+@keyframes stretch { 40%, 65% { transform: scale(.95, 1.1); } 82% { transform: scale(1.06, .94); } }
+@keyframes happy { 20%, 60% { transform: translateY(-14px); } 40%, 80% { transform: translateY(0) scale(1.05, .95); } }
+@keyframes zzz { 0% { opacity: 0; transform: translateY(6px); } 50% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .friends *, .side-scene * { animation: none !important; } .drift { display: none; } }

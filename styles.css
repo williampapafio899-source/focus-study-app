@@ -103,3 +103,7 @@ body { color: var(--ink); background: radial-gradient(circle at top left, #f8fbf
 .material-placeholder.material-expanded .web-material { height: calc(100vh - 155px); }
 .material-placeholder.material-loaded #local-file-label { display: inline-flex; margin: 6px 0 0; padding: 5px 9px; border-radius: 8px; font-size: .78rem; }
 .material-placeholder.material-loaded .search-row { clear: both; }
+
+/* Study scene colours; the scene itself is in src/ui/scene.css. */
+:root { --scene-fur: #e2a873; --scene-fur-dark: #c4864f; --scene-cream: #f8e6cf; --scene-pink: #eda39c; --scene-bunny: #f3efec; --scene-bunny-line: #cfc5bf; --scene-ink: #42332b; --scene-red: #c4554c; --scene-gold: #eebb55; --scene-orange: #e8894a; --scene-chick: #f8d768; --scene-blue: #6d97b8; --scene-sky: #c9e2ee; --scene-pine: #3f7a62; --scene-pine-mid: #52957a; --scene-leaf: #79b38f; --scene-pot: #cc8763; --scene-pot-dark: #b06f4d; --scene-wood: #c79a72; --scene-wood-dark: #94694a; --scene-mouse: #b9b3b8; --scene-owl: #a87f5f; }
+@media (max-width: 860px) { .session-actions .text-button { padding: 6px 8px; font-size: .8rem; } }

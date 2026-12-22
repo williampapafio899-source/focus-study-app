@@ -50,3 +50,5 @@ Calm, trustworthy, focused, and quietly encouraging. The interface should feel l
 
 Use only small state transitions: timer changes, status changes, and completion feedback. Respect reduced-motion preferences.
 
+One exception, requested by the product owner: an animated study scene fills the empty space around the timer and study window. It is slow and gentle, never covers study material, naps while the timer is paused, and can be hidden with one button.
+

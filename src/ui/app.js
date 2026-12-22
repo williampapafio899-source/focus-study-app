@@ -1,3 +1,4 @@
+import { createCompanion, mountScene } from './companion.js';
 import { createTimer, TimerState } from '../session/timer-state-machine.js';
 import { createSessionSummaryStore } from '../persistence/session-summary-store.js';
 import { createSettingsStore } from '../persistence/settings-store.js';
@@ -7,6 +8,7 @@ import { createReadingSignal } from '../vision/gaze-estimator.js';
 import { DEFAULT_EDUCATIONAL_DOMAINS, isAllowedUrl } from '../security/allowlist.js';
 
 const $ = (id) => document.getElementById(id);
+const companion = createCompanion({ root: document.body, actors: mountScene(document), bubble: $('cat-bubble'), toggle: $('cat-button'), storage: window.localStorage });
 const setupView = $('setup-view');
 const sessionView = $('session-view');
 const summaryView = $('summary-view');
@@ -213,7 +215,7 @@ $('start-button').addEventListener('click', async () => {
   manualMode = !cameraMode;
   readingLike = false;
   if (cameraMode && !cameraAvailable) timer.lookAway();
-  setupView.classList.add('hidden'); sessionView.classList.remove('hidden'); render(timer.snapshot());
+  setupView.classList.add('hidden'); sessionView.classList.remove('hidden'); render(timer.snapshot()); companion.start();
 });
 $('resume-session-button').addEventListener('click', async () => {
   const saved = getResumeState();
@@ -227,7 +229,7 @@ $('resume-session-button').addEventListener('click', async () => {
   timer.start(); plannedSeconds = saved.remainingSeconds; manualMode = !cameraMode; readingLike = false;
   if (cameraMode && !cameraAvailable) timer.lookAway();
   for (const tab of saved.tabs || []) createBrowserTab(tab.url, tab.label);
-  setupView.classList.add('hidden'); summaryView.classList.add('hidden'); sessionView.classList.remove('hidden'); render(timer.snapshot());
+  setupView.classList.add('hidden'); summaryView.classList.add('hidden'); sessionView.classList.remove('hidden'); render(timer.snapshot()); companion.start();
 });
 $('camera-off-button').addEventListener('click', () => {
   if (!timer || manualMode) return;
@@ -255,7 +257,7 @@ $('save-check-button').addEventListener('click', () => {
   window.localStorage.setItem('focus.session-summaries', JSON.stringify(summaries));
   $('check-status').textContent = 'Learning check saved locally.';
 });
-$('clear-data-button').addEventListener('click', () => { store.clear(); settingsStore.clear(); allowedDomains = [...DEFAULT_EDUCATIONAL_DOMAINS]; $('history-list').textContent = 'Local history cleared.'; renderDomainList(); });
+$('clear-data-button').addEventListener('click', () => { store.clear(); settingsStore.clear(); companion.reset(); allowedDomains = [...DEFAULT_EDUCATIONAL_DOMAINS]; $('history-list').textContent = 'Local history cleared.'; renderDomainList(); });
 $('add-domain-button').addEventListener('click', () => {
   const value = $('domain-input').value.trim().toLowerCase().replace(/^www\./, '').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(value)) { $('domain-list').textContent = 'Enter a valid domain such as example.edu.'; return; }
@@ -305,4 +307,4 @@ $('material-expand-button').addEventListener('click', () => {
   const expanded = materialSurface.classList.toggle('material-expanded');
   $('material-expand-button').textContent = expanded ? 'Return to session' : 'Expand material';
 });
-window.setInterval(() => { if (!timer || windowHidden) return; const snapshot = timer.tick(); render(snapshot); if (snapshot.state === TimerState.COMPLETED) endSession(); }, 1000);
+window.setInterval(() => { if (!timer || windowHidden) return; const snapshot = timer.tick(); render(snapshot); companion.progress(plannedSeconds - snapshot.remainingSeconds, snapshot.state === TimerState.PAUSED); if (snapshot.state === TimerState.COMPLETED) endSession(); }, 1000);
