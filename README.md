@@ -11,11 +11,11 @@ Study timer that counts only the time you are at your screen, with 20 mood scene
    git clone https://github.com/williampapafio899-source/focus-study-app.git
    ```
 
-3. Open the new `focus-study-app` folder and double-click **Start Focus.cmd**.
+3. Open the new `focus-study-app` folder and double-click **focus-start.cmd**.
 
 The first start downloads about 1 GB of parts and voice files, so it takes several minutes. After that it starts quickly.
 
-**To get updates**, close Focus and double-click **Start Focus.cmd** again. It fetches the latest version by itself.
+**To get updates**, close Focus and double-click **focus-start.cmd** again. It fetches the latest version by itself.
 
 If you have an older copy of the Focus folder, keep it separate and use the new one. The large `dist-...` folders in it are old builds and are not needed.
 
