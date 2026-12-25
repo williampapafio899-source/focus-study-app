@@ -5,7 +5,7 @@ Study timer that counts only the time you are at your screen, with 20 mood scene
 ## Set up on your computer (Windows)
 
 1. Install [Node.js](https://nodejs.org) (the LTS version) and [Git](https://git-scm.com/download/win).
-2. Accept the invitation to this repository, then open PowerShell in the folder where you want it and run:
+2. Open PowerShell in the folder where you want it and run:
 
    ```powershell
    git clone https://github.com/williampapafio899-source/focus-study-app.git
